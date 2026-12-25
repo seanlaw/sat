@@ -7,6 +7,9 @@ decrypts everything in the browser, and has no server.
 - The password is the one in `GITHUB_SAT_DECRYPTION_KEY`. The app, the build and GitHub never need to know it.
 - Questions whose explanation names a different choice than the listed answer are left out.
 - Reloading or closing the page, or tapping Lock, locks the app.
+- Explain opens a new chat on Claude.ai with the question, its answer and tutoring instructions filled in
+  (`src/tutor.ts`). This is the only time question text leaves the app, and only when the button is tapped.
+  Links cannot hold pictures, so figures are copied for pasting into the chat.
 - Progress is stored on the device only, encrypted with the same key.
 
 `src/crypto.ts` reads the format defined in `src/encrypt_files.py` at the top of this repository.

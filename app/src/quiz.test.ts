@@ -6,6 +6,7 @@ import { parseBlocks, parseInline } from "./parse";
 import { matching, pick } from "./picker";
 import { parseQuestions, type Question } from "./questions";
 import { deriveBytes } from "./scrypt";
+import { figuresOf, tutorLink, tutorPrompt } from "./tutor";
 
 // Written by src/encrypt_files.py. It must stay readable for as long as the app exists.
 const FILE = Uint8Array.from(
@@ -110,4 +111,30 @@ test("new questions come first, then missed ones", () => {
   expect(pick(all, 3, progress)).toEqual(["c", "b", "a"]);
   const filter = { section: "math", topic: "skill:S", difficulty: "", missedOnly: true } as const;
   expect(matching(all, filter, progress).map((q) => q.id)).toEqual(["b"]);
+});
+
+test("the message for Claude", () => {
+  const question = {
+    section: "math",
+    skill: "S",
+    difficulty: "Easy",
+    text: "What is \\(1 + 1\\) & why?\n\n![Figure](figures/a.png)",
+    choices: [["A", "2"], ["B", "![Figure](figures/b.png)"]],
+    answer: "A",
+    rationale: "Choice A is correct.",
+  } as unknown as Question;
+  expect(figuresOf(question)).toEqual([
+    { name: "Question", path: "math/figures/a.png" },
+    { name: "Choice B", path: "math/figures/b.png" },
+  ]);
+  const { prompt, url } = tutorLink(question, "B");
+  expect(new URL(url).searchParams.get("q")).toBe(prompt);
+  expect(prompt).toMatch(/^\(Paste the figure/);
+  expect(prompt).toContain("My answer was B.");
+  expect(prompt).toContain("Official explanation: Choice A is correct.");
+  expect(prompt).not.toContain(".png");
+  expect(tutorPrompt(question, undefined)).toContain("I haven’t answered it yet.");
+  const long = tutorLink({ ...question, rationale: "x".repeat(20_000) }, "");
+  expect(long.prompt).toContain("Correct answer: A");
+  expect(long.url.length).toBeLessThan(12_000);
 });

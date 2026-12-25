@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { VaultContext } from "../context";
+import { Explain } from "../Explain";
 import { isCorrect, parseNumber } from "../grading";
 import { Markup } from "../Markup";
 import type { Quiz } from "../progress";
@@ -81,20 +82,21 @@ export function QuizScreen({ quiz, onAnswer, onFinish, onExit }: Props) {
           </section>
         )}
       </main>
-      <footer className="actions">
+      <footer className="actions quiz">
+        {!checked && (
+          <button className="secondary" onClick={() => answer("")}>
+            I don’t know
+          </button>
+        )}
+        <Explain key={question.id} question={question} given={given} />
         {checked ? (
           <button className="primary" onClick={next}>
             {index === last ? "See results" : "Next question"}
           </button>
         ) : (
-          <>
-            <button className="secondary" onClick={() => answer("")}>
-              I don’t know
-            </button>
-            <button className="primary" disabled={!draft} onClick={() => answer(draft)}>
-              Check answer
-            </button>
-          </>
+          <button className="primary" disabled={!draft} onClick={() => answer(draft)}>
+            Check answer
+          </button>
         )}
       </footer>
     </div>
