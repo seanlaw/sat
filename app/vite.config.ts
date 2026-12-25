@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-// The built page may run only its own files and talk only to its own address.
+// The built page may run only its own files and talk only to its own address, apart from the calculator.
 const POLICY = [
   "default-src 'none'",
   "script-src 'self'",
@@ -10,6 +10,7 @@ const POLICY = [
   "font-src 'self'",
   "img-src 'self' blob: data:",
   "connect-src 'self'",
+  "frame-src https://www.desmos.com", // the calculator
   "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

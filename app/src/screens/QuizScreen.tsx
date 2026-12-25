@@ -5,15 +5,17 @@ import { isCorrect, parseNumber } from "../grading";
 import { Markup } from "../Markup";
 import type { Quiz } from "../progress";
 import type { Question } from "../questions";
+import { Scratch } from "../Scratch";
 
 interface Props {
   quiz: Quiz;
   onAnswer: (given: string) => void;
+  onNote: (id: string, note: string) => void;
   onFinish: () => void;
   onExit: () => void;
 }
 
-export function QuizScreen({ quiz, onAnswer, onFinish, onExit }: Props) {
+export function QuizScreen({ quiz, onAnswer, onNote, onFinish, onExit }: Props) {
   const { questions } = useContext(VaultContext)!;
   const last = quiz.ids.length - 1;
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
@@ -62,11 +64,17 @@ export function QuizScreen({ quiz, onAnswer, onFinish, onExit }: Props) {
           {index + 1}/{quiz.ids.length}
         </span>
       </header>
-      <main className="scroll" ref={scroll} key={question.id}>
+      <main className="scroll" ref={scroll}>
         <p className="muted">
           {question.skill} · {question.difficulty}
         </p>
         <Markup text={question.text} section={question.section} />
+        <Scratch
+          questionId={question.id}
+          value={quiz.notes?.[question.id] ?? ""}
+          onChange={(note) => onNote(question.id, note)}
+          calculator={question.section === "math"}
+        />
         {question.choices.length ? (
           <Choices question={question} selected={given ?? draft} checked={checked} onSelect={setDraft} />
         ) : (

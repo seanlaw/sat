@@ -63,6 +63,7 @@ export function App() {
             quiz: next,
           });
         }}
+        onNote={(id, note) => update({ ...progress, quiz: { ...quiz, notes: { ...quiz.notes, [id]: note } } })}
         onFinish={() => {
           setFinished(quiz);
           update({ ...progress, quiz: null });

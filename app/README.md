@@ -10,7 +10,8 @@ decrypts everything in the browser, and has no server.
 - Explain opens a new chat on Claude.ai with the question, its answer and tutoring instructions filled in
   (`src/tutor.ts`). This is the only time question text leaves the app, and only when the button is tapped.
   Links cannot hold pictures, so figures are copied for pasting into the chat.
-- Progress is stored on the device only, encrypted with the same key.
+- The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
+- Progress and scratch notes are stored on the device only, encrypted with the same key.
 
 `src/crypto.ts` reads the format defined in `src/encrypt_files.py` at the top of this repository.
 

@@ -8,6 +8,8 @@ export interface Quiz {
   ids: string[];
   /** Answers checked so far, in order. "" means "I don't know". */
   given: string[];
+  /** Scratch notes by question. */
+  notes?: Record<string, string>;
 }
 
 export interface Progress {
