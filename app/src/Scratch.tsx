@@ -65,18 +65,7 @@ export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculat
       </div>
       {!showCalculator &&
         (tool === "type" ? (
-          <textarea
-            id="scratch"
-            aria-label="Notes"
-            className={expanded ? "tall" : undefined}
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder="Work it out here"
-            value={note}
-            onChange={(e) => onNote(e.target.value)}
-          />
+          <Notes key={questionId} value={note} onChange={onNote} expanded={expanded} />
         ) : (
           <Drawing
             key={questionId}
@@ -95,5 +84,53 @@ export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculat
         />
       )}
     </section>
+  );
+}
+
+function Notes(props: { value: string; onChange: (value: string) => void; expanded: boolean }) {
+  const { value, onChange, expanded } = props;
+  const [cleared, setCleared] = useState("");
+  return (
+    <>
+      <textarea
+        id="scratch"
+        aria-label="Notes"
+        className={expanded ? "tall" : undefined}
+        autoCapitalize="none"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="Work it out here"
+        value={value}
+        onChange={(e) => {
+          setCleared("");
+          onChange(e.target.value);
+        }}
+      />
+      {expanded && (
+        <div className="scratch-actions">
+          <button
+            className="quiet"
+            disabled={!cleared}
+            onClick={() => {
+              onChange(cleared);
+              setCleared("");
+            }}
+          >
+            Undo clear
+          </button>
+          <button
+            className="quiet"
+            disabled={!value}
+            onClick={() => {
+              setCleared(value);
+              onChange("");
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
+    </>
   );
 }

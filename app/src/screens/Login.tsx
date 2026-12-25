@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { IDLE_MINUTES } from "../AutoLock";
 import { WrongPassword } from "../crypto";
 import { preload } from "../vault";
 
-export function Login({ onSubmit }: { onSubmit: (password: string) => Promise<void> }) {
+interface Props {
+  onSubmit: (password: string) => Promise<void>;
+  /** The app locked itself. */
+  timedOut: boolean;
+}
+
+export function Login({ onSubmit, timedOut }: Props) {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,7 +51,11 @@ export function Login({ onSubmit }: { onSubmit: (password: string) => Promise<vo
         <span>T</span>
       </div>
       <h1>SAT quiz</h1>
-      <p className="muted">The questions are encrypted. Enter the password to open them.</p>
+      <p className="muted">
+        {timedOut
+          ? `Locked after ${IDLE_MINUTES} minutes without activity. Your progress is saved.`
+          : "The questions are encrypted. Enter the password to open them."}
+      </p>
       <form onSubmit={submit}>
         {/* Lets a password manager save the password under a name. */}
         <input type="text" name="username" autoComplete="username" value="SAT quiz" readOnly hidden />

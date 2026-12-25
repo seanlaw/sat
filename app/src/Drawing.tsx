@@ -100,7 +100,7 @@ export function Drawing({ strokes, onChange, preview, onOpen }: Props) {
       />
       {!strokes.length && <p>{preview ? "Tap to draw" : "Draw with your finger"}</p>}
       {!preview && (
-        <div>
+        <div className="scratch-actions">
           <button
             className="quiet"
             disabled={!strokes.length && !cleared}

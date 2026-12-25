@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AutoLock } from "./AutoLock";
 import { VaultContext } from "./context";
 import { isCorrect } from "./grading";
 import { loadProgress, saveProgress, type Progress, type Quiz } from "./progress";
@@ -20,11 +21,13 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [screen, setScreen] = useState<Screen>("home");
   const [finished, setFinished] = useState<Quiz | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
   const [choices, setChoices] = useState(DEFAULTS);
 
   if (!session)
     return (
       <Login
+        timedOut={timedOut}
         onSubmit={async (password) => {
           const vault = await openVault(password);
           const progress = await loadProgress(vault);
@@ -43,7 +46,8 @@ export function App() {
     update({ ...progress, quiz: { ids, given: [] } });
     setScreen("quiz");
   };
-  const lock = () => {
+  const lock = (idle: boolean) => {
+    setTimedOut(idle);
     vault.close();
     setFinished(null);
     setSession(null);
@@ -85,9 +89,14 @@ export function App() {
         onChoose={setChoices}
         onStart={start}
         onContinue={() => setScreen("quiz")}
-        onLock={lock}
+        onLock={() => lock(false)}
       />
     );
 
-  return <VaultContext value={vault}>{content}</VaultContext>;
+  return (
+    <VaultContext value={vault}>
+      <AutoLock onLock={() => lock(true)} />
+      {content}
+    </VaultContext>
+  );
 }

@@ -266,6 +266,31 @@ a.secondary {
   display: none;
 }
 
+/* --- warning before the app locks itself --- */
+
+.idle {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 680px;
+  min-height: 52px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 20px 0;
+  background: var(--ink);
+  color: var(--page);
+}
+
+.idle .quiet {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* --- home --- */
 
 .home {
@@ -674,14 +699,14 @@ th {
   top: 2px;
 }
 
-.drawing > div {
+.scratch-actions {
   display: flex;
   gap: 20px;
   padding: 0 14px;
   border-top: 1px solid var(--line);
 }
 
-.drawing button:disabled {
+.scratch-actions button:disabled {
   color: var(--muted);
   cursor: default;
 }
