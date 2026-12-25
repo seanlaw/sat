@@ -15,6 +15,8 @@ fault in the extractor does not hide itself.
   escaping      no control characters, which a single backslash would produce
   figures       each figure is mentioned, exists and is not blank; its name is random,
                 used once, and no other figures are stored
+  difficulty    each score fits the label and is the same when worked out again, and
+                the model behind the scores tells Easy from Hard without the labels
 """
 
 import json
@@ -25,6 +27,7 @@ from pathlib import Path
 
 import pymupdf
 
+import difficulty
 import encrypt_files
 
 FIELDS = ("Assessment", "Test", "Domain", "Skill", "Difficulty")
@@ -283,6 +286,7 @@ def check_file(output, pdf, picture_text, pool):
     batch = [(q, picture_text(doc, q["PDF Pages"])) for q in questions]
     jobs = [(pdf, folder, batch[i : i + 40]) for i in range(0, len(batch), 40)]
     problems = check_coverage(questions, pdf)
+    problems += difficulty.check(questions)
     listed = Counter(f"{folder}/{name}" for q in questions for name in q["Figures"])
     problems += [f"{name}: used by more than one figure" for name, n in listed.items() if n > 1]
     problems += [f"{name}: belongs to no question" for name in encrypt_files.names(f"{folder}/figures") if name not in listed]

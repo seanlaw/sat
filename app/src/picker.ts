@@ -9,6 +9,13 @@ export interface Filter {
   missedOnly: boolean;
 }
 
+/** How a quiz goes on: each question is chosen when the one before it was answered. */
+export interface Plan {
+  filter: Filter;
+  /** The number of questions, or 0 for no limit. */
+  total: number;
+}
+
 export function matching(questions: Iterable<Question>, filter: Filter, progress: Progress) {
   return [...questions].filter(
     (q) =>
@@ -19,19 +26,37 @@ export function matching(questions: Iterable<Question>, filter: Filter, progress
   );
 }
 
-function shuffle<T>(items: T[]) {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-  return items;
-}
+/** An adaptive quiz starts with one of the harder Easy questions. */
+const START = 30;
 
-/** New questions come first, then missed ones, then ones already answered correctly. */
-export function pick(pool: Question[], count: number, progress: Progress) {
-  const rank = (q: Question) => ({ undefined: 0, false: 1, true: 2 })[String(progress.results[q.id])] ?? 0;
-  return shuffle([...pool])
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, count)
-    .map((q) => q.id);
+/** Short quizzes take bigger steps, so that they too can reach the hardest questions. */
+const stepFor = (total: number) => (total ? Math.min(20, Math.max(8, 100 / total)) : 8);
+
+/**
+ * Picks the question to ask after those in `asked`, or none if nothing matches. New questions come first,
+ * then missed ones, then ones already answered correctly. None comes back before all others were asked.
+ * If all difficulties are allowed, a right answer leads to a harder question and a wrong one to an easier one.
+ */
+export function pickNext(all: Map<string, Question>, plan: Plan, asked: string[], progress: Progress) {
+  const pool = matching(all.values(), plan.filter, progress);
+  const times = new Map<string, number>();
+  for (const id of asked) times.set(id, (times.get(id) ?? 0) + 1);
+
+  const last = all.get(asked[asked.length - 1]);
+  const direction = last && (progress.results[last.id] ? 1 : -1);
+  const target = last ? Math.min(99, Math.max(1, last.score + direction! * stepFor(plan.total))) : START;
+
+  const cost = (q: Question) => {
+    let sum = 100 * (times.get(q.id) ?? 0) + (q === last ? 50 : 0);
+    if (q.id in progress.results) sum += progress.results[q.id] ? 30 : 15;
+    if (!plan.filter.difficulty) {
+      sum += Math.abs(q.score - target);
+      if (last && (q.score - last.score) * direction! <= 0) sum += 20;
+    }
+    return sum;
+  };
+  const costs = pool.map(cost);
+  const lowest = Math.min(...costs);
+  const good = pool.filter((_, i) => costs[i] <= lowest + 5); // some variety among about equally good ones
+  return good[Math.floor(Math.random() * good.length)]?.id;
 }

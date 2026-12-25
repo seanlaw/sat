@@ -36,7 +36,7 @@ export function Results({ quiz, onRetry, onHome }: Props) {
         <p className="muted">Open a question to see it again with its explanation.</p>
         <ol className="review">
           {answered.map((a, i) => (
-            <li key={a.question.id}>
+            <li key={i}>
               <Review number={i + 1} {...a} />
             </li>
           ))}
@@ -66,7 +66,7 @@ function Review(props: { number: number; question: Question; given: string; corr
         <span>
           {number}. {question.skill}
           <small>
-            {question.difficulty}, {correct ? "correct" : given ? "missed" : "not answered"}
+            {question.difficulty}, level {question.score}, {correct ? "correct" : given ? "missed" : "not answered"}
           </small>
         </span>
       </summary>

@@ -7,6 +7,8 @@ export interface Question {
   domain: string;
   skill: string;
   difficulty: Difficulty;
+  /** Estimated difficulty from 1 to 99, in line with the label: see src/difficulty.py. */
+  score: number;
   text: string;
   /** Empty when the answer is typed in. */
   choices: [letter: string, text: string][];
@@ -21,6 +23,7 @@ interface RawQuestion {
   Domain: string;
   Skill: string;
   Difficulty: Difficulty;
+  "Difficulty Score": number;
   Question: string;
   Answers: Record<string, string>;
   "Correct Answer": string;
@@ -45,6 +48,7 @@ export function parseQuestions(raw: RawQuestion[], section: Section): Question[]
       domain: q.Domain,
       skill: skills.get(name)!,
       difficulty: q.Difficulty,
+      score: q["Difficulty Score"],
       text: q.Question,
       choices: Object.entries(q.Answers),
       answer: q["Correct Answer"],

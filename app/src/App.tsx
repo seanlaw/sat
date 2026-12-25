@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AutoLock } from "./AutoLock";
 import { VaultContext } from "./context";
 import { isCorrect } from "./grading";
+import { pickNext, type Plan } from "./picker";
 import { loadProgress, saveProgress, type Progress, type Quiz } from "./progress";
 import { DEFAULTS, Home } from "./screens/Home";
 import { Login } from "./screens/Login";
@@ -15,6 +16,10 @@ type Screen = "home" | "quiz" | "results";
 interface Session {
   vault: Vault;
   progress: Progress;
+}
+
+function only<T>(items: Record<string, T> | undefined, id: string) {
+  return items && id in items ? { [id]: items[id] } : {};
 }
 
 export function App() {
@@ -46,6 +51,12 @@ export function App() {
     update({ ...progress, quiz: { ids, given: [] } });
     setScreen("quiz");
   };
+  const startPlan = (plan: Plan) => {
+    const first = pickNext(vault.questions, plan, [], progress);
+    if (!first) return;
+    update({ ...progress, quiz: { ids: [first], given: [], plan } });
+    setScreen("quiz");
+  };
   const lock = (idle: boolean) => {
     setTimedOut(idle);
     vault.close();
@@ -61,10 +72,23 @@ export function App() {
         quiz={quiz}
         onAnswer={(given) => {
           const question = vault.questions.get(quiz.ids[quiz.given.length])!;
-          const next = { ...quiz, given: [...quiz.given, given], draft: "" };
+          const results = { ...progress.results, [question.id]: isCorrect(question, given) };
+          const { plan, notes, drawings } = quiz;
+          let ids = quiz.ids;
+          if (plan && (!plan.total || ids.length < plan.total)) {
+            const following = pickNext(vault.questions, plan, ids, { results, quiz });
+            if (following) ids = [...ids, following];
+          }
           update({
-            results: { ...progress.results, [question.id]: isCorrect(question, given) },
-            quiz: next,
+            results,
+            quiz: {
+              ...quiz,
+              ids,
+              given: [...quiz.given, given],
+              draft: "",
+              notes: only(notes, question.id),
+              drawings: only(drawings, question.id),
+            },
           });
         }}
         onDraft={(draft) => update({ ...progress, quiz: { ...quiz, draft } })}
@@ -73,9 +97,10 @@ export function App() {
           update({ ...progress, quiz: { ...quiz, drawings: { ...quiz.drawings, [id]: drawing } } })
         }
         onFinish={() => {
-          setFinished(quiz);
+          const ids = quiz.ids.slice(0, quiz.given.length); // an unlimited quiz ends at an unanswered question
+          setFinished({ ...quiz, ids });
           update({ ...progress, quiz: null });
-          setScreen("results");
+          setScreen(ids.length ? "results" : "home");
         }}
         onExit={() => setScreen("home")}
       />
@@ -88,7 +113,7 @@ export function App() {
         progress={progress}
         choices={choices}
         onChoose={setChoices}
-        onStart={start}
+        onStart={startPlan}
         onContinue={() => setScreen("quiz")}
         onLock={() => lock(false)}
       />

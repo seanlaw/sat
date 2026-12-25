@@ -447,6 +447,10 @@ progress::-moz-progress-bar {
   font-weight: 600;
 }
 
+.count.endless {
+  flex: 1;
+}
+
 .markup {
   font: 18px/1.5 var(--reading);
   overflow-wrap: break-word;

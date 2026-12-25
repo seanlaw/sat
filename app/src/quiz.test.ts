@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { decrypt, encrypt, importKey, saltOf, WrongPassword } from "./crypto";
 import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
-import { matching, pick } from "./picker";
+import { pickNext } from "./picker";
 import { parseQuestions, type Question } from "./questions";
 import { deriveBytes } from "./scrypt";
 import { figuresOf, tutorLink, tutorPrompt } from "./tutor";
@@ -105,12 +105,52 @@ test("lists", () => {
   expect(parseBlocks("1929. For one")).toMatchObject([{ type: "paragraph" }]); // a year, not item 1929
 });
 
-test("new questions come first, then missed ones", () => {
-  const all = ["a", "b", "c"].map((id) => ({ id, section: "math", domain: "D", skill: "S", difficulty: "Easy" }) as Question);
-  const progress = { results: { a: true, b: false }, quiz: null };
-  expect(pick(all, 3, progress)).toEqual(["c", "b", "a"]);
-  const filter = { section: "math", topic: "skill:S", difficulty: "", missedOnly: true } as const;
-  expect(matching(all, filter, progress).map((q) => q.id)).toEqual(["b"]);
+/** Made-up questions named after their score. */
+const bank = (scores: number[]) =>
+  new Map(
+    scores.map((score) => {
+      const difficulty = score > 66 ? "Hard" : score > 33 ? "Medium" : "Easy";
+      return [`q${score}`, { id: `q${score}`, section: "math", domain: "D", skill: "S", difficulty, score } as Question];
+    }),
+  );
+const all = { section: "math", topic: "skill:S", difficulty: "", missedOnly: false } as const;
+
+test("new questions come first, then missed ones, and none twice before all were asked", () => {
+  const questions = bank([10, 11, 12]);
+  const progress = { results: { q10: true, q11: false }, quiz: null };
+  const plan = { filter: { ...all, difficulty: "Easy" as const }, total: 0 };
+  const asked: string[] = [];
+  for (let i = 0; i < 6; i++) asked.push(pickNext(questions, plan, asked, progress)!);
+  expect(asked.slice(0, 3)).toEqual(["q12", "q11", "q10"]);
+  expect(new Set(asked.slice(3)).size).toBe(3);
+  const missed = { filter: { ...all, missedOnly: true }, total: 0 };
+  expect(pickNext(questions, missed, [], progress)).toBe("q11");
+  expect(pickNext(questions, missed, ["q11"], { results: { q11: true }, quiz: null })).toBeUndefined();
+});
+
+test("right answers lead to harder questions, wrong ones to easier ones", () => {
+  const questions = bank(Array.from({ length: 99 }, (_, i) => i + 1));
+  const run = (total: number, count: number, ability: (score: number) => boolean) => {
+    const asked: string[] = [];
+    const results: Record<string, boolean> = {};
+    for (let i = 0; i < count; i++) {
+      const id = pickNext(questions, { filter: all, total }, asked, { results, quiz: null })!;
+      asked.push(id);
+      results[id] = ability(questions.get(id)!.score);
+    }
+    return asked.map((id) => questions.get(id)!.score);
+  };
+  for (const total of [5, 10, 30]) {
+    const up = run(total, 5, () => true);
+    expect(up).toEqual([...up].sort((a, b) => a - b));
+    expect(run(total, total, () => true).some((s) => s > 85)).toBe(true);
+    const down = run(total, 3, () => false);
+    expect(down).toEqual([...down].sort((a, b) => b - a));
+  }
+  // Someone who can answer everything up to 60 stays around 60.
+  const settled = run(0, 30, (score) => score <= 60).slice(8);
+  expect(Math.min(...settled)).toBeGreaterThan(35);
+  expect(Math.max(...settled)).toBeLessThan(85);
 });
 
 test("the message for Claude", () => {

@@ -24,7 +24,8 @@ const NOTHING: Stroke[] = [];
 
 export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinish, onExit }: Props) {
   const { questions } = useContext(VaultContext)!;
-  const last = quiz.ids.length - 1;
+  const last = quiz.ids.length - 1; // once a question is answered, the one after it is known
+  const total = quiz.plan ? quiz.plan.total : quiz.ids.length;
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
   const draft = quiz.draft ?? "";
   const [scratching, setScratching] = useState(false);
@@ -75,14 +76,25 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
         <button className="small" onClick={onExit}>
           Exit
         </button>
-        <progress max={quiz.ids.length} value={quiz.given.length} aria-label="Questions answered" />
-        <span className="count">
-          {index + 1}/{quiz.ids.length}
-        </span>
+        {total ? (
+          <>
+            <progress max={total} value={quiz.given.length} aria-label="Questions answered" />
+            <span className="count">
+              {index + 1}/{total}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="count endless">Question {index + 1}</span>
+            <button className="small" onClick={onFinish}>
+              Finish
+            </button>
+          </>
+        )}
       </header>
       <main className="scroll" ref={scroll}>
         <p className="muted">
-          {question.skill} · {question.difficulty}
+          {question.skill} · {question.difficulty}, level {question.score}
         </p>
         <Markup text={question.text} section={question.section} />
         <Scratch

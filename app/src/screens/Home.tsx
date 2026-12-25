@@ -1,10 +1,11 @@
 import { useContext, useMemo } from "react";
 import { VaultContext } from "../context";
-import { matching, pick, type Filter } from "../picker";
+import { matching, type Filter, type Plan } from "../picker";
 import type { Progress } from "../progress";
 import { SECTIONS, type Difficulty, type Section } from "../questions";
 
 export interface Choices extends Filter {
+  /** 0 for no limit */
   count: number;
 }
 
@@ -14,14 +15,14 @@ interface Props {
   progress: Progress;
   choices: Choices;
   onChoose: (choices: Choices) => void;
-  onStart: (ids: string[]) => void;
+  onStart: (plan: Plan) => void;
   onContinue: () => void;
   onLock: () => void;
 }
 
 function Segments<T extends string | number>(props: {
   label: string;
-  options: [value: T, label: string][];
+  options: [value: T, label: string, spoken?: string][];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -29,11 +30,12 @@ function Segments<T extends string | number>(props: {
     <fieldset className="segments">
       <legend>{props.label}</legend>
       <div>
-        {props.options.map(([value, label]) => (
+        {props.options.map(([value, label, spoken]) => (
           <label key={value}>
             <input
               type="radio"
               name={props.label}
+              aria-label={spoken}
               checked={value === props.value}
               onChange={() => props.onChange(value)}
             />
@@ -63,7 +65,8 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
 
   const pool = matching(questions.values(), choices, progress);
   const missed = matching(questions.values(), { ...choices, missedOnly: true }, progress).length;
-  const count = Math.min(choices.count, pool.length);
+  const { count: wanted, ...filter } = choices;
+  const size = Math.min(wanted, pool.length);
   const quiz = progress.quiz;
 
   return (
@@ -79,7 +82,8 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
           <button className="continue" onClick={onContinue}>
             <strong>Continue your quiz</strong>
             <span>
-              {quiz.given.length} of {quiz.ids.length} answered
+              {quiz.given.length}
+              {quiz.plan?.total === 0 ? "" : ` of ${quiz.plan?.total ?? quiz.ids.length}`} answered
             </span>
           </button>
         )}
@@ -121,9 +125,12 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
           value={choices.difficulty}
           onChange={(difficulty) => set({ difficulty })}
         />
+        {!choices.difficulty && (
+          <p className="muted stats">Adapts to you: a right answer brings a harder question, a wrong one an easier one.</p>
+        )}
         <Segments
           label="Number of questions"
-          options={[5, 10, 20, 30].map((n) => [n, String(n)])}
+          options={[...[5, 10, 20, 30].map((n): [number, string] => [n, String(n)]), [0, "∞", "Unlimited"]]}
           value={choices.count}
           onChange={(count) => set({ count })}
         />
@@ -139,10 +146,14 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
       <footer className="actions">
         <button
           className="primary"
-          disabled={!count}
-          onClick={() => onStart(pick(pool, choices.count, progress))}
+          disabled={!pool.length}
+          onClick={() => onStart({ filter, total: size })}
         >
-          {count ? `Start ${count} question${count === 1 ? "" : "s"}` : "No questions match"}
+          {!pool.length
+            ? "No questions match"
+            : size
+              ? `Start ${size} question${size === 1 ? "" : "s"}`
+              : "Start unlimited quiz"}
         </button>
       </footer>
     </div>

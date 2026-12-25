@@ -20,6 +20,9 @@ How page content appears in the JSON strings:
   tables           Markdown tables
   graphs, diagrams ![Figure](figures/<random name>.png)
 
+Every question also gets a "Difficulty Score" from 1 to 99, an estimate that is not
+from the PDF: see difficulty.py.
+
 Names of encrypted files are public, so figure names are random and say nothing
 about the question. Only the JSON links the two. A new run looks up the names in
 the previous JSON and keeps them.
@@ -47,6 +50,7 @@ from pathlib import Path
 import pymupdf
 
 import check_questions
+import difficulty
 import encrypt_files
 import math_latex
 import pdf_stream
@@ -805,6 +809,7 @@ def extract(pdf, output, is_math, workers):
         jobs = [(pdf, groups[i : i + 40], styles, is_math, folder, known) for i in range(0, len(groups), 40)]
         results = [r for chunk in pool.map(_build_questions, jobs) for r in chunk]
     questions = [q for q, _ in results]
+    difficulty.add_scores(questions)
     text = json.dumps(questions, ensure_ascii=False, indent=2) + "\n"
     encrypt_files.write(output, text.encode("utf-8"))
     used = {f"{folder}/{f}" for q in questions for f in q["Figures"]}

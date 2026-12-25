@@ -1,4 +1,5 @@
 // Progress stays on the device, encrypted with the same key as the questions.
+import type { Plan } from "./picker";
 import type { Stroke } from "./Drawing";
 import { decrypt, encrypt } from "./crypto";
 import type { Vault } from "./vault";
@@ -6,12 +7,15 @@ import type { Vault } from "./vault";
 const STORE = "sat-quiz-progress";
 
 export interface Quiz {
+  /** The questions so far. The last one is not answered yet, unless the quiz is over. */
   ids: string[];
+  /** How to choose more questions. Without it, `ids` is the whole quiz. */
+  plan?: Plan;
   /** Answers checked so far, in order. "" means "I don't know". */
   given: string[];
   /** Picked or typed for the question at hand, but not checked yet. */
   draft?: string;
-  /** Scratch notes by question. */
+  /** Scratch notes by question. Those of earlier questions are dropped, as there is no way back to them. */
   notes?: Record<string, string>;
   drawings?: Record<string, Stroke[]>;
 }
