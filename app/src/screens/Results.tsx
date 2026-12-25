@@ -56,7 +56,14 @@ export function Results({ quiz, onRetry, onHome }: Props) {
   );
 }
 
-function Review(props: { number: number; question: Question; given: string; correct: boolean }) {
+export function Review(props: {
+  number: number;
+  question: Question;
+  given: string;
+  correct: boolean;
+  /** Instead of whether it was answered correctly. */
+  detail?: string;
+}) {
   const { number, question, given, correct } = props;
   const [open, setOpen] = useState(false);
   return (
@@ -66,7 +73,8 @@ function Review(props: { number: number; question: Question; given: string; corr
         <span>
           {number}. {question.skill}
           <small>
-            {question.difficulty}, level {question.score}, {correct ? "correct" : given ? "missed" : "not answered"}
+            {question.difficulty}, level {question.score},{" "}
+            {props.detail ?? (correct ? "correct" : given ? "missed" : "not answered")}
           </small>
         </span>
       </summary>

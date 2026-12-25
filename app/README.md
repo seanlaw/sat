@@ -15,7 +15,15 @@ decrypts everything in the browser, and has no server.
 - With difficulty All, a right answer leads to a harder question and a wrong one to an easier one
   (`src/picker.ts`). It goes by a difficulty score that `src/difficulty.py` estimates for every question.
 - The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
-- Progress, scratch notes and drawings are stored on the device only, encrypted with the same key.
+- Progress, scratch notes and drawings are stored on the device, encrypted with the same key.
+- Once `firebase.config.json` is filled in, students sign in with Google before the password, and progress is
+  also kept in Cloud Firestore, encrypted with the same key. Until then the app has no accounts.
+- `firestore.rules` says who may do what. Only approved accounts get in. Answers and times can be written by
+  students but read only by the administrator, who also approves students in the app. The addresses of
+  accounts are only in the database, never in this repository. The values in `firebase.config.json` are
+  public by design.
+- Signing in uses plain redirects and requests (`src/account.ts`, `src/cloud.ts`), because the libraries for
+  it would run scripts of other sites in the page that holds the password.
 
 `src/crypto.ts` reads the format defined in `src/encrypt_files.py` at the top of this repository.
 

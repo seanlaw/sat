@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IDLE_MINUTES } from "../AutoLock";
+import { SignInError, type Account } from "../account";
+import { NotApproved } from "../cloud";
 import { WrongPassword } from "../crypto";
 import { preload } from "../vault";
 
@@ -7,9 +9,22 @@ interface Props {
   onSubmit: (password: string) => Promise<void>;
   /** The app locked itself. */
   timedOut: boolean;
+  /** Who is signed in, if progress is kept online. */
+  account: Account | null;
+  onSwitch: () => void;
 }
 
-export function Login({ onSubmit, timedOut }: Props) {
+export function Bubbles() {
+  return (
+    <div className="bubbles" aria-hidden="true">
+      <span>S</span>
+      <span>A</span>
+      <span>T</span>
+    </div>
+  );
+}
+
+export function Login({ onSubmit, timedOut, account, onSwitch }: Props) {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,7 +52,11 @@ export function Login({ onSubmit, timedOut }: Props) {
       setError(
         e instanceof WrongPassword
           ? "That password isn’t right. Try again."
-          : "The questions couldn’t be loaded. Check your connection and try again.",
+          : e instanceof NotApproved
+            ? `${account?.email} isn’t on the list of students yet. Ask for it to be added, or switch accounts.`
+            : e instanceof SignInError
+              ? "Your sign-in has ended. Tap Switch account and sign in again."
+              : "The questions couldn’t be loaded. Check your connection and try again.",
       );
       input.current?.focus();
     }
@@ -45,11 +64,7 @@ export function Login({ onSubmit, timedOut }: Props) {
 
   return (
     <main className="login">
-      <div className="bubbles" aria-hidden="true">
-        <span>S</span>
-        <span>A</span>
-        <span>T</span>
-      </div>
+      <Bubbles />
       <h1>SAT quiz</h1>
       <p className="muted">
         {timedOut
@@ -85,6 +100,14 @@ export function Login({ onSubmit, timedOut }: Props) {
           {busy ? "Unlocking…" : "Unlock"}
         </button>
       </form>
+      {account && (
+        <p className="who">
+          Signed in as {account.name}
+          <button className="quiet" onClick={onSwitch} disabled={busy}>
+            Switch account
+          </button>
+        </p>
+      )}
     </main>
   );
 }

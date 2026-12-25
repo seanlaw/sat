@@ -17,10 +17,12 @@ interface Props {
   onChoose: (choices: Choices) => void;
   onStart: (plan: Plan) => void;
   onContinue: () => void;
+  /** For the administrator only. */
+  onStudents?: () => void;
   onLock: () => void;
 }
 
-function Segments<T extends string | number>(props: {
+export function Segments<T extends string | number>(props: {
   label: string;
   options: [value: T, label: string, spoken?: string][];
   value: T;
@@ -47,18 +49,17 @@ function Segments<T extends string | number>(props: {
   );
 }
 
-export function Home({ progress, choices, onChoose, onStart, onContinue, onLock }: Props) {
+export function Home({ progress, choices, onChoose, onStart, onContinue, onStudents, onLock }: Props) {
   const { questions } = useContext(VaultContext)!;
   const set = (change: Partial<Choices>) => onChoose({ ...choices, ...change });
 
-  const { answered, correct, total, topics } = useMemo(() => {
+  const { answered, total, topics } = useMemo(() => {
     const all = [...questions.values()].filter((q) => q.section === choices.section);
     const topics = new Map<string, Set<string>>();
     for (const q of all) topics.set(q.domain, (topics.get(q.domain) ?? new Set()).add(q.skill));
     return {
       total: all.length,
       answered: all.filter((q) => q.id in progress.results).length,
-      correct: all.filter((q) => progress.results[q.id]).length,
       topics,
     };
   }, [questions, progress, choices.section]);
@@ -73,6 +74,11 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
     <div className="screen">
       <header className="bar">
         <h1>SAT quiz</h1>
+        {onStudents && (
+          <button className="small" onClick={onStudents}>
+            Students
+          </button>
+        )}
         <button className="small" onClick={onLock}>
           Lock
         </button>
@@ -95,7 +101,7 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
         />
         <p className="muted stats">
           {answered
-            ? `${answered} of ${total} questions answered, ${correct} of them correctly`
+            ? `${answered} of ${total} questions answered`
             : `${total} questions, none answered yet`}
         </p>
         <div className="field">

@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Who may do what in the database. Paste into Firestore Database > Rules in the Firebase console.
+//
+//   allowed/{email}          one per approved account, with the field role: "admin" or "student"
+//   students/{uid}           name, email, and what the student's device needs to go on with the quiz
+//   students/{uid}/log/{id}  answers and times, for the statistics: students write them, only the administrator reads them
+//
+// The app encrypts progress and answers. Signing in alone gives no access: the administrator approves accounts in the
+// app, and the administrator is added in the console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function entry() {
+      return /databases/$(database)/documents/allowed/$(email());
+    }
+    function approved() {
+      return request.auth != null && request.auth.token.email_verified == true && exists(entry());
+    }
+    function admin() {
+      return approved() && get(entry()).data.role == 'admin';
+    }
+    function self(uid) {
+      return approved() && request.auth.uid == uid;
+    }
+
+    match /allowed/{address} {
+      allow get: if (approved() && address == email()) || admin();
+      allow list: if admin();
+      // The app can neither make nor remove an administrator: only the console can.
+      allow create: if admin() && request.resource.data.keys().hasOnly(['role'])
+                    && request.resource.data.role == 'student';
+      allow delete: if admin() && resource.data.role == 'student';
+    }
+
+    match /students/{uid} {
+      allow get: if self(uid) || admin();
+      allow list: if admin();
+      allow create, update: if self(uid)
+                            && request.resource.data.keys().hasOnly(['name', 'email', 'progress'])
+                            && request.resource.data.email == request.auth.token.email
+                            && request.resource.data.name is string && request.resource.data.name.size() <= 200
+                            && request.resource.data.progress is string;
+
+      match /log/{id} {
+        allow read: if admin();
+        allow create, update: if self(uid) && request.resource.data.keys().hasOnly(['answers'])
+                              && request.resource.data.answers is string;
+      }
+    }
+  }
+}

@@ -8,9 +8,14 @@ import { ROOMY, useMedia } from "../media";
 import type { Quiz } from "../progress";
 import type { Question } from "../questions";
 import { Scratch } from "../Scratch";
+import type { Stopwatch } from "../stopwatch";
 
 interface Props {
   quiz: Quiz;
+  /** Times the question at hand. */
+  watch: Stopwatch;
+  /** Time to save the time spent. */
+  onPause: () => void;
   onAnswer: (given: string) => void;
   onDraft: (draft: string) => void;
   onNote: (id: string, note: string) => void;
@@ -22,7 +27,7 @@ interface Props {
 /** One shared list, so that an empty drawing is not a new value each time. */
 const NOTHING: Stroke[] = [];
 
-export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinish, onExit }: Props) {
+export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, onDrawing, onFinish, onExit }: Props) {
   const { questions } = useContext(VaultContext)!;
   const last = quiz.ids.length - 1; // once a question is answered, the one after it is known
   const total = quiz.plan ? quiz.plan.total : quiz.ids.length;
@@ -43,6 +48,30 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
     scroll.current?.scrollTo(0, 0);
     setScratching(false);
   }, [index]);
+
+  const pause = useRef(onPause);
+  useEffect(() => {
+    pause.current = onPause;
+  });
+  useEffect(() => {
+    if (checked) return; // reading the explanation is not counted
+    watch.start();
+    let ticks = 0;
+    const timer = setInterval(() => {
+      watch.tick();
+      if (++ticks % 15 === 0 && !document.hidden) pause.current();
+    }, 1000);
+    const change = () => {
+      watch.tick();
+      if (document.hidden) pause.current();
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", change);
+      watch.stop();
+    };
+  }, [watch, index, checked]);
 
   function showAnswers() {
     setScratching(false);

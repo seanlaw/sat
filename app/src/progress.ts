@@ -1,10 +1,5 @@
-// Progress stays on the device, encrypted with the same key as the questions.
 import type { Plan } from "./picker";
 import type { Stroke } from "./Drawing";
-import { decrypt, encrypt } from "./crypto";
-import type { Vault } from "./vault";
-
-const STORE = "sat-quiz-progress";
 
 export interface Quiz {
   /** The questions so far. The last one is not answered yet, unless the quiz is over. */
@@ -13,6 +8,8 @@ export interface Quiz {
   plan?: Plan;
   /** Answers checked so far, in order. "" means "I don't know". */
   given: string[];
+  /** Time spent so far on the question at hand, in milliseconds. */
+  spent?: number;
   /** Picked or typed for the question at hand, but not checked yet. */
   draft?: string;
   /** Scratch notes by question. Those of earlier questions are dropped, as there is no way back to them. */
@@ -20,41 +17,32 @@ export interface Quiz {
   drawings?: Record<string, Stroke[]>;
 }
 
+/** What the app needs to go on: a student's own device reads it back. */
 export interface Progress {
   /** Whether the latest answer to each question was correct. */
   results: Record<string, boolean>;
   /** The quiz to continue, if one is unfinished. */
   quiz: Quiz | null;
+  /** When it was last changed, in milliseconds. */
+  saved?: number;
 }
 
 export const NO_PROGRESS: Progress = { results: {}, quiz: null };
 
-export async function loadProgress(vault: Vault): Promise<Progress> {
-  try {
-    const stored = localStorage.getItem(STORE);
-    if (!stored) return NO_PROGRESS;
-    const file = Uint8Array.from(atob(stored), (c) => c.charCodeAt(0));
-    const progress: Progress = JSON.parse(new TextDecoder().decode(await decrypt(vault.key, file)));
-    const known = progress.quiz?.ids.every((id) => vault.questions.has(id));
-    return { results: progress.results, quiz: known ? progress.quiz : null };
-  } catch {
-    return NO_PROGRESS; // saved with another password, or storage is off
-  }
+/** One checked answer, for the statistics. A student's device only sends these and cannot read them back. */
+export interface Attempt {
+  id: string;
+  /** Clock time in milliseconds, or 0 if it was answered before there were accounts. */
+  at: number;
+  correct: boolean;
+  /** "" means "I don't know". */
+  given?: string;
+  /** Time the question was on the screen. */
+  seconds?: number;
 }
 
-let last: Promise<void> = Promise.resolve();
-
-/** Saves one at a time, so that an older state never replaces a newer one. */
-export function saveProgress(vault: Vault, progress: Progress) {
-  last = last.then(async () => {
-    try {
-      const file = await encrypt(vault.key, vault.salt, new TextEncoder().encode(JSON.stringify(progress)));
-      let text = "";
-      for (const byte of file) text += String.fromCharCode(byte);
-      localStorage.setItem(STORE, btoa(text));
-    } catch {
-      // Storage is full or off: the quiz still works, but is not remembered.
-    }
-  });
-  return last;
+/** Joins what two devices saved: the results of both, and the quiz of the one used last. */
+export function merge(a: Progress, b: Progress): Progress {
+  const [older, newer] = (a.saved ?? 0) <= (b.saved ?? 0) ? [a, b] : [b, a];
+  return { ...newer, results: { ...older.results, ...newer.results } };
 }

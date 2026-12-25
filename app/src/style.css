@@ -901,3 +901,148 @@ th {
   font-weight: 700;
   text-align: center;
 }
+
+/* --- accounts --- */
+
+.login .full {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.claim {
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* --- students and statistics --- */
+
+.students,
+.topics {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.students li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.students small,
+.topics small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.student {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.student:disabled {
+  cursor: default;
+}
+
+.student:enabled strong {
+  color: var(--blue);
+}
+
+.student strong,
+.student small {
+  display: block;
+}
+
+.add {
+  margin-top: 28px;
+}
+
+.add label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.add div {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.add input {
+  flex: 3;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.bar h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-page h2 {
+  margin: 30px 0 2px;
+  font-size: 20px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.topics {
+  margin-top: 6px;
+}
+
+.topics li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.35;
+}
+
+.topics small {
+  grid-column: 1 / -1;
+}
+
+.tallies {
+  width: 100%;
+  margin-top: 8px;
+}

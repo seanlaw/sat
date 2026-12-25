@@ -4,6 +4,9 @@ import { decrypt, encrypt, importKey, saltOf, WrongPassword } from "./crypto";
 import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
 import { pickNext } from "./picker";
+import { merge, type Attempt } from "./progress";
+import { clock, statsOf } from "./stats";
+import { Stopwatch } from "./stopwatch";
 import { parseQuestions, type Question } from "./questions";
 import { deriveBytes } from "./scrypt";
 import { figuresOf, tutorLink, tutorPrompt } from "./tutor";
@@ -177,4 +180,55 @@ test("the message for Claude", () => {
   const long = tutorLink({ ...question, rationale: "x".repeat(20_000) }, "");
   expect(long.prompt).toContain("Correct answer: A");
   expect(long.url.length).toBeLessThan(12_000);
+});
+
+test("two devices' progress is joined", () => {
+  const quiz = { ids: ["a"], given: [] };
+  const older = { results: { a: false, b: true }, quiz, saved: 1 };
+  const newer = { results: { a: true, c: true }, quiz: null, saved: 2 };
+  const both = { results: { a: true, b: true, c: true }, quiz: null, saved: 2 };
+  expect(merge(older, newer)).toEqual(both);
+  expect(merge(newer, older)).toEqual(both);
+  expect(merge({ results: { a: false }, quiz }, newer).results).toEqual({ a: true, c: true }); // from before `saved`
+});
+
+test("the stopwatch leaves out sleep and time in the background", () => {
+  const watch = new Stopwatch();
+  watch.start(1000);
+  watch.tick(true, 2000);
+  watch.tick(true, 3000);
+  expect(watch.ms).toBe(2000);
+  watch.tick(true, 3_600_000); // the device slept
+  expect(watch.ms).toBe(4000);
+  watch.tick(false, 3_601_000); // another app is in front
+  watch.tick(false, 3_700_000);
+  watch.tick(true, 3_700_500);
+  expect(watch.ms).toBe(4500);
+  watch.stop();
+  watch.tick(true, 9_000_000);
+  expect(watch.ms).toBe(4500);
+});
+
+test("statistics find the weak topic, not the one with harder questions", () => {
+  const questions = new Map<string, Question>();
+  const attempts: Attempt[] = [];
+  const ask = (skill: string, score: number, correct: boolean) => {
+    const id = `${skill}${score}`;
+    questions.set(id, { id, section: "math", domain: "D", skill, difficulty: "Medium", score } as Question);
+    attempts.push({ id, at: attempts.length + 1, correct, given: "A", seconds: 60 + score });
+  };
+  for (const s of [30, 40, 50, 60, 70]) ask("strong", s, true);
+  for (const s of [80, 85, 88, 90, 95]) ask("strong", s, s % 2 === 0); // half of the hardest ones
+  for (const s of [10, 15, 20, 25, 30, 35]) ask("weak", s, s % 2 === 0); // half of the easy ones
+  ask("new", 50, false);
+  const stats = statsOf(attempts, questions, "math");
+  expect(stats.topics.map((t) => [t.skill, t.weak])).toEqual([["weak", true], ["strong", false], ["new", false]]);
+  expect(stats.topics[0].level).toBeLessThan(stats.level);
+  expect(stats.answers).toBe(17);
+  expect(stats.missed[0].question.skill).toBe("new");
+  expect(statsOf(attempts, questions, "reading_writing").answers).toBe(0);
+  // A later right answer takes a question off the list.
+  attempts.push({ id: "new50", at: 99, correct: true });
+  expect(statsOf(attempts, questions, "math").missed.some((m) => m.question.id === "new50")).toBe(false);
+  expect(clock(95)).toBe("1:35");
 });
