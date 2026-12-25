@@ -10,6 +10,8 @@ decrypts everything in the browser, and has no server.
 - Explain opens a new chat on Claude.ai with the question, its answer and tutoring instructions filled in
   (`src/tutor.ts`). This is the only time question text leaves the app, and only when the button is tapped.
   Links cannot hold pictures, so figures are copied for pasting into the chat.
+- The layout follows the window: one column on a phone, the scratch space beside the question on a desktop
+  or an iPad on its side (`src/media.ts`). With a mouse, the on-screen number keys are left out.
 - The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
 - Progress, scratch notes and drawings are stored on the device only, encrypted with the same key.
 

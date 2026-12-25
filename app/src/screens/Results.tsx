@@ -33,7 +33,7 @@ export function Results({ quiz, onRetry, onHome }: Props) {
           </strong>{" "}
           correct
         </p>
-        <p className="muted">Tap a question to see it again with its explanation.</p>
+        <p className="muted">Open a question to see it again with its explanation.</p>
         <ol className="review">
           {answered.map((a, i) => (
             <li key={a.question.id}>

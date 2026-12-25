@@ -10,6 +10,8 @@ interface Props {
   calculator: boolean;
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
+  /** Beside the question instead of below it, where it is always open. */
+  beside: boolean;
 }
 
 /**
@@ -17,13 +19,14 @@ interface Props {
  * the quiz. The tabs always show, and tapping one opens the space.
  */
 export function Scratch(props: Props) {
-  const { questionId, note, onNote, drawing, onDrawing, calculator, expanded, onExpand } = props;
+  const { questionId, note, onNote, drawing, onDrawing, calculator, onExpand, beside } = props;
+  const expanded = props.expanded || beside;
   const [tool, setTool] = useState<"type" | "draw">("type");
   const [calculating, setCalculating] = useState(false);
   // Desmos loads when first opened and is then only hidden, so that work in it is kept.
   const [loaded, setLoaded] = useState(false);
   const box = useRef<HTMLElement>(null);
-  const showCalculator = expanded && calculating;
+  const showCalculator = expanded && calculating && calculator;
 
   useEffect(() => {
     // Work saved for this question is what shows first; otherwise the last tool stays chosen.
@@ -35,8 +38,8 @@ export function Scratch(props: Props) {
     if (!expanded) setCalculating(false);
   }, [expanded]);
   useEffect(() => {
-    if (expanded) box.current?.scrollIntoView({ block: calculating ? "start" : "nearest" });
-  }, [expanded, calculating, tool]);
+    if (expanded && !beside) box.current?.scrollIntoView({ block: calculating ? "start" : "nearest" });
+  }, [expanded, beside, calculating, tool]);
 
   const tab = (label: string, chosen: boolean, choose: () => void) => (
     <button
@@ -67,9 +70,11 @@ export function Scratch(props: Props) {
               setCalculating(true);
             })}
         </div>
-        <button className="quiet" aria-expanded={expanded} onClick={() => onExpand(!expanded)}>
-          {expanded ? "Collapse" : "Expand"}
-        </button>
+        {!beside && (
+          <button className="quiet" aria-expanded={expanded} onClick={() => onExpand(!expanded)}>
+            {expanded ? "Collapse" : "Expand"}
+          </button>
+        )}
       </div>
       {!showCalculator &&
         (tool === "type" ? (

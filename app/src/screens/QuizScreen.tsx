@@ -4,6 +4,7 @@ import type { Stroke } from "../Drawing";
 import { Explain } from "../Explain";
 import { isCorrect, parseNumber } from "../grading";
 import { Markup } from "../Markup";
+import { ROOMY, useMedia } from "../media";
 import type { Quiz } from "../progress";
 import type { Question } from "../questions";
 import { Scratch } from "../Scratch";
@@ -27,6 +28,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
   const draft = quiz.draft ?? "";
   const [scratching, setScratching] = useState(false);
+  const beside = useMedia(ROOMY);
   const [hint, setHint] = useState("");
   const scroll = useRef<HTMLElement>(null);
   const answers = useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
   }
 
   return (
-    <div className="screen">
+    <div className={beside ? "screen beside" : "screen"}>
       <header className="bar">
         <button className="quiet" onClick={onExit}>
           Exit
@@ -91,6 +93,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
           onDrawing={(drawing) => onDrawing(question.id, drawing)}
           expanded={scratching}
           onExpand={setScratching}
+          beside={beside}
           calculator={question.section === "math"}
         />
         <div className="answers" ref={answers}>
@@ -124,7 +127,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
           <button className="primary" onClick={next}>
             {index === last ? "See results" : "Next question"}
           </button>
-        ) : scratching ? (
+        ) : scratching && !beside ? (
           // The open scratch space covers the answers, and a finger on it draws or calculates instead of scrolling.
           <button className="primary" onClick={showAnswers}>
             Show answers
