@@ -1,4 +1,5 @@
 // Progress stays on the device, encrypted with the same key as the questions.
+import type { Stroke } from "./Drawing";
 import { decrypt, encrypt } from "./crypto";
 import type { Vault } from "./vault";
 
@@ -10,6 +11,7 @@ export interface Quiz {
   given: string[];
   /** Scratch notes by question. */
   notes?: Record<string, string>;
+  drawings?: Record<string, Stroke[]>;
 }
 
 export interface Progress {

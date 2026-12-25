@@ -64,6 +64,9 @@ export function App() {
           });
         }}
         onNote={(id, note) => update({ ...progress, quiz: { ...quiz, notes: { ...quiz.notes, [id]: note } } })}
+        onDrawing={(id, drawing) =>
+          update({ ...progress, quiz: { ...quiz, drawings: { ...quiz.drawings, [id]: drawing } } })
+        }
         onFinish={() => {
           setFinished(quiz);
           update({ ...progress, quiz: null });

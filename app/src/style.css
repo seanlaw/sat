@@ -161,7 +161,6 @@ h2:focus {
 .login label,
 .field label,
 .entry label,
-.scratch label,
 legend {
   padding: 0;
   margin-bottom: 6px;
@@ -605,7 +604,7 @@ th {
 }
 
 /* Stays in view, because a finger on the calculator does not scroll the page. */
-.scratch > div {
+.scratch-bar {
   position: sticky;
   top: -8px;
   z-index: 1;
@@ -616,13 +615,75 @@ th {
   padding: 0 14px;
 }
 
-.scratch label {
+.scratch-bar > :first-child {
   flex: 1;
-  margin: 0;
 }
 
+.scratch h2,
 .scratch button {
   font-size: 15px;
+}
+
+.tab {
+  min-height: 44px;
+  margin-right: 18px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tab[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--ink);
+}
+
+.drawing {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+
+.drawing canvas {
+  display: block;
+  width: 100%;
+  height: 400px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.drawing.preview {
+  height: 62px;
+  overflow: hidden;
+  border-top: 0;
+}
+
+.drawing.preview canvas {
+  touch-action: auto;
+}
+
+.drawing p {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.drawing.preview p {
+  top: 2px;
+}
+
+.drawing > div {
+  display: flex;
+  gap: 20px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+}
+
+.drawing button:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 
 .scratch textarea {

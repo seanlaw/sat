@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { VaultContext } from "../context";
+import type { Stroke } from "../Drawing";
 import { Explain } from "../Explain";
 import { isCorrect, parseNumber } from "../grading";
 import { Markup } from "../Markup";
@@ -11,11 +12,15 @@ interface Props {
   quiz: Quiz;
   onAnswer: (given: string) => void;
   onNote: (id: string, note: string) => void;
+  onDrawing: (id: string, drawing: Stroke[]) => void;
   onFinish: () => void;
   onExit: () => void;
 }
 
-export function QuizScreen({ quiz, onAnswer, onNote, onFinish, onExit }: Props) {
+/** One shared list, so that an empty drawing is not a new value each time. */
+const NOTHING: Stroke[] = [];
+
+export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit }: Props) {
   const { questions } = useContext(VaultContext)!;
   const last = quiz.ids.length - 1;
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
@@ -71,8 +76,10 @@ export function QuizScreen({ quiz, onAnswer, onNote, onFinish, onExit }: Props) 
         <Markup text={question.text} section={question.section} />
         <Scratch
           questionId={question.id}
-          value={quiz.notes?.[question.id] ?? ""}
-          onChange={(note) => onNote(question.id, note)}
+          note={quiz.notes?.[question.id] ?? ""}
+          onNote={(note) => onNote(question.id, note)}
+          drawing={quiz.drawings?.[question.id] ?? NOTHING}
+          onDrawing={(drawing) => onDrawing(question.id, drawing)}
           calculator={question.section === "math"}
         />
         {question.choices.length ? (
