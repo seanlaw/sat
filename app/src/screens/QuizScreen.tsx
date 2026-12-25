@@ -1,0 +1,190 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import { VaultContext } from "../context";
+import { isCorrect, parseNumber } from "../grading";
+import { Markup } from "../Markup";
+import type { Quiz } from "../progress";
+import type { Question } from "../questions";
+
+interface Props {
+  quiz: Quiz;
+  onAnswer: (given: string) => void;
+  onFinish: () => void;
+  onExit: () => void;
+}
+
+export function QuizScreen({ quiz, onAnswer, onFinish, onExit }: Props) {
+  const { questions } = useContext(VaultContext)!;
+  const last = quiz.ids.length - 1;
+  const [index, setIndex] = useState(Math.min(quiz.given.length, last));
+  const [draft, setDraft] = useState("");
+  const [hint, setHint] = useState("");
+  const scroll = useRef<HTMLElement>(null);
+  const result = useRef<HTMLHeadingElement>(null);
+
+  const question = questions.get(quiz.ids[index])!;
+  const given: string | undefined = quiz.given[index];
+  const checked = given !== undefined;
+
+  useEffect(() => {
+    scroll.current?.scrollTo(0, 0);
+  }, [index]);
+
+  function answer(value: string) {
+    if (value && !question.choices.length && !parseNumber(value)) {
+      setHint("Enter one number, such as 12, -0.5 or 7/2.");
+      return;
+    }
+    setHint("");
+    onAnswer(value);
+    requestAnimationFrame(() => {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      result.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      result.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function next() {
+    if (index === last) return onFinish();
+    setIndex(index + 1);
+    setDraft("");
+    setHint("");
+  }
+
+  return (
+    <div className="screen">
+      <header className="bar">
+        <button className="quiet" onClick={onExit}>
+          Exit
+        </button>
+        <progress max={quiz.ids.length} value={quiz.given.length} aria-label="Questions answered" />
+        <span className="count">
+          {index + 1}/{quiz.ids.length}
+        </span>
+      </header>
+      <main className="scroll" ref={scroll} key={question.id}>
+        <p className="muted">
+          {question.skill} · {question.difficulty}
+        </p>
+        <Markup text={question.text} section={question.section} />
+        {question.choices.length ? (
+          <Choices question={question} selected={given ?? draft} checked={checked} onSelect={setDraft} />
+        ) : (
+          <Entry value={given ?? draft} checked={checked} onChange={setDraft} onEnter={() => draft && answer(draft)} />
+        )}
+        <p className="error" role="alert">
+          {hint}
+        </p>
+        {checked && (
+          <section className="explanation">
+            <Verdict question={question} given={given} heading={result} />
+            <Markup text={question.rationale} section={question.section} />
+          </section>
+        )}
+      </main>
+      <footer className="actions">
+        {checked ? (
+          <button className="primary" onClick={next}>
+            {index === last ? "See results" : "Next question"}
+          </button>
+        ) : (
+          <>
+            <button className="secondary" onClick={() => answer("")}>
+              I don’t know
+            </button>
+            <button className="primary" disabled={!draft} onClick={() => answer(draft)}>
+              Check answer
+            </button>
+          </>
+        )}
+      </footer>
+    </div>
+  );
+}
+
+export function Verdict(props: {
+  question: Question;
+  given: string;
+  heading?: React.Ref<HTMLHeadingElement>;
+}) {
+  const { question, given } = props;
+  const correct = isCorrect(question, given);
+  const several = question.answer.includes(", ");
+  return (
+    <h2 className={correct ? "verdict right" : "verdict wrong"} ref={props.heading} tabIndex={-1}>
+      {correct
+        ? "Correct"
+        : `${given ? "Not quite. " : ""}${several ? "Accepted answers" : "The answer is"}${several ? ":" : ""} ${question.answer}`}
+    </h2>
+  );
+}
+
+export function Choices(props: {
+  question: Question;
+  selected: string;
+  checked: boolean;
+  onSelect?: (letter: string) => void;
+}) {
+  const { question, selected, checked } = props;
+  return (
+    <div className="choices" role="radiogroup" aria-label="Answers">
+      {question.choices.map(([letter, text]) => {
+        const state = !checked ? "" : letter === question.answer ? " right" : letter === selected ? " wrong" : "";
+        return (
+          <button
+            key={letter}
+            role="radio"
+            aria-checked={letter === selected}
+            className={`choice${state}`}
+            disabled={checked}
+            onClick={() => props.onSelect?.(letter)}
+          >
+            <span className="bubble">{letter}</span>
+            <Markup text={text} section={question.section} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const KEYS = ["7", "8", "9", "/", "4", "5", "6", "-", "1", "2", "3", ".", "0"];
+
+/** Has its own keys, because the iPhone's number pad has no minus sign or slash and covers the buttons. */
+function Entry(props: { value: string; checked: boolean; onChange: (value: string) => void; onEnter: () => void }) {
+  const { value, checked, onChange } = props;
+  return (
+    <div className="entry">
+      <label htmlFor="entry">Your answer</label>
+      <input
+        id="entry"
+        inputMode="none"
+        autoComplete="off"
+        maxLength={12}
+        value={value}
+        readOnly={checked}
+        placeholder={checked ? "No answer" : ""}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !checked && props.onEnter()}
+      />
+      {!checked && (
+        <div className="keys">
+          {KEYS.map((key) => (
+            <button
+              key={key}
+              aria-label={{ "/": "Fraction bar", "-": "Minus", ".": "Decimal point" }[key]}
+              onClick={() => value.length < 12 && onChange(value + key)}
+            >
+              {key === "-" ? "−" : key}
+            </button>
+          ))}
+          <button className="wide" onClick={() => onChange("")} disabled={!value}>
+            Clear
+          </button>
+          <button aria-label="Delete" onClick={() => onChange(value.slice(0, -1))} disabled={!value}>
+            ⌫
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
