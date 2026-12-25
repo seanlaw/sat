@@ -115,6 +115,28 @@ h2:focus {
   font-weight: 600;
 }
 
+.small {
+  position: relative;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Easier to hit with a finger than it looks. */
+.small::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.small:active {
+  background: var(--blue-soft);
+}
+
 /* --- login --- */
 
 .login {
@@ -802,7 +824,8 @@ th {
   }
 
   .choice:enabled:hover,
-  .secondary:hover {
+  .secondary:hover,
+  .small:hover {
     border-color: var(--blue);
   }
 

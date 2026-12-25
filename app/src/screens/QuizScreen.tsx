@@ -72,7 +72,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
   return (
     <div className={beside ? "screen beside" : "screen"}>
       <header className="bar">
-        <button className="quiet" onClick={onExit}>
+        <button className="small" onClick={onExit}>
           Exit
         </button>
         <progress max={quiz.ids.length} value={quiz.given.length} aria-label="Questions answered" />

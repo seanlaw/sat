@@ -70,7 +70,7 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onLock 
     <div className="screen">
       <header className="bar">
         <h1>SAT quiz</h1>
-        <button className="quiet" onClick={onLock}>
+        <button className="small" onClick={onLock}>
           Lock
         </button>
       </header>
