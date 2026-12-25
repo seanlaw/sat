@@ -9,6 +9,8 @@ export interface Quiz {
   ids: string[];
   /** Answers checked so far, in order. "" means "I don't know". */
   given: string[];
+  /** Picked or typed for the question at hand, but not checked yet. */
+  draft?: string;
   /** Scratch notes by question. */
   notes?: Record<string, string>;
   drawings?: Record<string, Stroke[]>;

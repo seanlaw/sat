@@ -8,14 +8,16 @@ interface Props {
   drawing: Stroke[];
   onDrawing: (drawing: Stroke[]) => void;
   calculator: boolean;
+  expanded: boolean;
+  onExpand: (expanded: boolean) => void;
 }
 
 /**
  * Typed notes and a drawing for one question, both saved with the quiz. Expanding the box makes room
  * and offers the calculator. One of the three shows at a time: a phone has no room for more.
  */
-export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculator }: Props) {
-  const [expanded, setExpanded] = useState(false);
+export function Scratch(props: Props) {
+  const { questionId, note, onNote, drawing, onDrawing, calculator, expanded, onExpand } = props;
   const [tool, setTool] = useState<"type" | "draw">("type");
   const [calculating, setCalculating] = useState(false);
   // Desmos loads when first opened and is then only hidden, so that work in it is kept.
@@ -24,7 +26,6 @@ export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculat
   const showCalculator = expanded && calculating;
 
   useEffect(() => {
-    setExpanded(false);
     // Work saved for this question is what shows first; otherwise the last tool stays chosen.
     if (note && !drawing.length) setTool("type");
     if (drawing.length && !note) setTool("draw");
@@ -59,7 +60,7 @@ export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculat
         ) : (
           <h2>Scratch space</h2>
         )}
-        <button className="quiet" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <button className="quiet" aria-expanded={expanded} onClick={() => onExpand(!expanded)}>
           {expanded ? "Collapse" : "Expand"}
         </button>
       </div>
@@ -72,7 +73,7 @@ export function Scratch({ questionId, note, onNote, drawing, onDrawing, calculat
             strokes={drawing}
             onChange={onDrawing}
             preview={!expanded}
-            onOpen={() => setExpanded(true)}
+            onOpen={() => onExpand(true)}
           />
         ))}
       {loaded && (

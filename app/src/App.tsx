@@ -61,12 +61,13 @@ export function App() {
         quiz={quiz}
         onAnswer={(given) => {
           const question = vault.questions.get(quiz.ids[quiz.given.length])!;
-          const next = { ...quiz, given: [...quiz.given, given] };
+          const next = { ...quiz, given: [...quiz.given, given], draft: "" };
           update({
             results: { ...progress.results, [question.id]: isCorrect(question, given) },
             quiz: next,
           });
         }}
+        onDraft={(draft) => update({ ...progress, quiz: { ...quiz, draft } })}
         onNote={(id, note) => update({ ...progress, quiz: { ...quiz, notes: { ...quiz.notes, [id]: note } } })}
         onDrawing={(id, drawing) =>
           update({ ...progress, quiz: { ...quiz, drawings: { ...quiz.drawings, [id]: drawing } } })

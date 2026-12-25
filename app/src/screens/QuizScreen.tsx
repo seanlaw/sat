@@ -11,6 +11,7 @@ import { Scratch } from "../Scratch";
 interface Props {
   quiz: Quiz;
   onAnswer: (given: string) => void;
+  onDraft: (draft: string) => void;
   onNote: (id: string, note: string) => void;
   onDrawing: (id: string, drawing: Stroke[]) => void;
   onFinish: () => void;
@@ -20,13 +21,15 @@ interface Props {
 /** One shared list, so that an empty drawing is not a new value each time. */
 const NOTHING: Stroke[] = [];
 
-export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit }: Props) {
+export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinish, onExit }: Props) {
   const { questions } = useContext(VaultContext)!;
   const last = quiz.ids.length - 1;
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
-  const [draft, setDraft] = useState("");
+  const draft = quiz.draft ?? "";
+  const [scratching, setScratching] = useState(false);
   const [hint, setHint] = useState("");
   const scroll = useRef<HTMLElement>(null);
+  const answers = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
 
   const question = questions.get(quiz.ids[index])!;
@@ -35,7 +38,13 @@ export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit
 
   useEffect(() => {
     scroll.current?.scrollTo(0, 0);
+    setScratching(false);
   }, [index]);
+
+  function showAnswers() {
+    setScratching(false);
+    requestAnimationFrame(() => answers.current?.scrollIntoView({ block: "end" }));
+  }
 
   function answer(value: string) {
     if (value && !question.choices.length && !parseNumber(value)) {
@@ -54,7 +63,6 @@ export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit
   function next() {
     if (index === last) return onFinish();
     setIndex(index + 1);
-    setDraft("");
     setHint("");
   }
 
@@ -80,13 +88,17 @@ export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit
           onNote={(note) => onNote(question.id, note)}
           drawing={quiz.drawings?.[question.id] ?? NOTHING}
           onDrawing={(drawing) => onDrawing(question.id, drawing)}
+          expanded={scratching}
+          onExpand={setScratching}
           calculator={question.section === "math"}
         />
-        {question.choices.length ? (
-          <Choices question={question} selected={given ?? draft} checked={checked} onSelect={setDraft} />
-        ) : (
-          <Entry value={given ?? draft} checked={checked} onChange={setDraft} onEnter={() => draft && answer(draft)} />
-        )}
+        <div ref={answers}>
+          {question.choices.length ? (
+            <Choices question={question} selected={given ?? draft} checked={checked} onSelect={onDraft} />
+          ) : (
+            <Entry value={given ?? draft} checked={checked} onChange={onDraft} onEnter={() => draft && answer(draft)} />
+          )}
+        </div>
         <p className="error" role="alert">
           {hint}
         </p>
@@ -107,6 +119,11 @@ export function QuizScreen({ quiz, onAnswer, onNote, onDrawing, onFinish, onExit
         {checked ? (
           <button className="primary" onClick={next}>
             {index === last ? "See results" : "Next question"}
+          </button>
+        ) : scratching ? (
+          // The open scratch space covers the answers, and a finger on it draws or calculates instead of scrolling.
+          <button className="primary" onClick={showAnswers}>
+            Show answers
           </button>
         ) : (
           <button className="primary" disabled={!draft} onClick={() => answer(draft)}>
