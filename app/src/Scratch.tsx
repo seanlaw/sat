@@ -13,8 +13,8 @@ interface Props {
 }
 
 /**
- * Typed notes and a drawing for one question, both saved with the quiz. Expanding the box makes room
- * and offers the calculator. One of the three shows at a time: a phone has no room for more.
+ * One space with tabs for typed notes, a drawing and the calculator. Notes and drawing are saved with
+ * the quiz. The tabs always show, and tapping one opens the space.
  */
 export function Scratch(props: Props) {
   const { questionId, note, onNote, drawing, onDrawing, calculator, expanded, onExpand } = props;
@@ -31,11 +31,22 @@ export function Scratch(props: Props) {
     if (drawing.length && !note) setTool("draw");
   }, [questionId]);
   useEffect(() => {
+    // Closed, the space previews the notes or drawing.
+    if (!expanded) setCalculating(false);
+  }, [expanded]);
+  useEffect(() => {
     if (expanded) box.current?.scrollIntoView({ block: calculating ? "start" : "nearest" });
   }, [expanded, calculating, tool]);
 
   const tab = (label: string, chosen: boolean, choose: () => void) => (
-    <button className="tab" aria-pressed={chosen} onClick={choose}>
+    <button
+      className="tab"
+      aria-pressed={chosen}
+      onClick={() => {
+        choose();
+        onExpand(true);
+      }}
+    >
       {label}
     </button>
   );
@@ -47,19 +58,15 @@ export function Scratch(props: Props) {
   return (
     <section className="scratch" ref={box} aria-label="Scratch space">
       <div className="scratch-bar">
-        {expanded ? (
-          <div role="group" aria-label="Scratch space tools">
-            {tab("Type", !calculating && tool === "type", write("type"))}
-            {tab("Draw", !calculating && tool === "draw", write("draw"))}
-            {calculator &&
-              tab("Calculator", calculating, () => {
-                setLoaded(true);
-                setCalculating(true);
-              })}
-          </div>
-        ) : (
-          <h2>Scratch space</h2>
-        )}
+        <div role="group" aria-label="Scratch space tools">
+          {tab("Type", !calculating && tool === "type", write("type"))}
+          {tab("Draw", !calculating && tool === "draw", write("draw"))}
+          {calculator &&
+            tab("Calculator", calculating, () => {
+              setLoaded(true);
+              setCalculating(true);
+            })}
+        </div>
         <button className="quiet" aria-expanded={expanded} onClick={() => onExpand(!expanded)}>
           {expanded ? "Collapse" : "Expand"}
         </button>

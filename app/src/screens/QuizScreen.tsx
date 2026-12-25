@@ -52,6 +52,7 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
       return;
     }
     setHint("");
+    setScratching(false);
     onAnswer(value);
     requestAnimationFrame(() => {
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -92,9 +93,12 @@ export function QuizScreen({ quiz, onAnswer, onDraft, onNote, onDrawing, onFinis
           onExpand={setScratching}
           calculator={question.section === "math"}
         />
-        <div ref={answers}>
+        <div className="answers" ref={answers}>
           {question.choices.length ? (
-            <Choices question={question} selected={given ?? draft} checked={checked} onSelect={onDraft} />
+            <>
+              <h2>Choose your answer</h2>
+              <Choices question={question} selected={given ?? draft} checked={checked} onSelect={onDraft} />
+            </>
           ) : (
             <Entry value={given ?? draft} checked={checked} onChange={onDraft} onEnter={() => draft && answer(draft)} />
           )}
@@ -188,7 +192,7 @@ function Entry(props: { value: string; checked: boolean; onChange: (value: strin
   const { value, checked, onChange } = props;
   return (
     <div className="entry">
-      <label htmlFor="entry">Your answer</label>
+      <label htmlFor="entry">Enter your answer as a number</label>
       <input
         id="entry"
         inputMode="none"
