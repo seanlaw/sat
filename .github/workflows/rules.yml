@@ -27,4 +27,9 @@ jobs:
           distribution: temurin
           java-version: 21
       # A project name that starts with demo- never reaches a real project.
-      - run: npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-sat "node scripts/check-rules.mjs"
+      - run: |
+          set -o pipefail
+          npx --yes firebase-tools@16.0.1 emulators:exec --only firestore --project demo-sat "node scripts/check-rules.mjs" 2>&1 | tee log.txt
+      # Shows the reason on the page of the run.
+      - if: failure()
+        run: echo "::error::$(tail -n 40 log.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
