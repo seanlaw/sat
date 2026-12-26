@@ -12,7 +12,7 @@ decrypts everything in the browser, and has no server.
   Links cannot hold pictures, so figures are copied for pasting into the chat.
 - The layout follows the window: one column on a phone, the scratch space beside the question on a desktop
   or an iPad on its side (`src/media.ts`). With a mouse, the on-screen number keys are left out.
-- With difficulty All, a right answer leads to a harder question and a wrong one to an easier one
+- A right answer leads to a harder question and a wrong one to an easier one, within the chosen difficulty
   (`src/picker.ts`). It goes by a difficulty score that `src/difficulty.py` estimates for every question.
 - The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
 - Progress, scratch notes and drawings are stored on the device, encrypted with the same key.

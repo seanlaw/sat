@@ -145,9 +145,10 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onHisto
           value={choices.difficulty}
           onChange={(difficulty) => set({ difficulty })}
         />
-        {!choices.difficulty && (
-          <p className="muted stats">Adapts to you: a right answer brings a harder question, a wrong one an easier one.</p>
-        )}
+        <p className="muted stats">
+          Adapts to you{choices.difficulty && ` within ${choices.difficulty}`}: a right answer brings a harder
+          question, a wrong one an easier one.
+        </p>
         <Segments
           label="Number of questions"
           options={[...[5, 10, 20, 30].map((n): [number, string] => [n, String(n)]), [0, "∞", "Unlimited"]]}

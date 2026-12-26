@@ -158,6 +158,30 @@ test("right answers lead to harder questions, wrong ones to easier ones", () => 
   expect(Math.max(...settled)).toBeLessThan(85);
 });
 
+test("a chosen difficulty adapts within its own scores", () => {
+  const questions = bank(Array.from({ length: 99 }, (_, i) => i + 1));
+  for (const [difficulty, low] of [["Easy", 1], ["Medium", 34], ["Hard", 67]] as const) {
+    const high = low + 32;
+    for (const total of [5, 10, 30, 0]) {
+      for (const right of [true, false]) {
+        const asked: string[] = [];
+        const results: Record<string, boolean> = {};
+        for (let i = 0; i < 5; i++) {
+          const id = pickNext(questions, { filter: { ...all, difficulty }, total }, asked, { results, quiz: null })!;
+          asked.push(id);
+          results[id] = right;
+        }
+        const scores = asked.map((id) => questions.get(id)!.score);
+        expect(scores.every((s) => s >= low && s <= high)).toBe(true);
+        for (let i = 1; i < scores.length; i++) {
+          const before = scores[i - 1];
+          if (right ? before < high - 5 : before > low + 5) expect(scores[i] > before).toBe(right);
+        }
+      }
+    }
+  }
+});
+
 test("the message for Claude", () => {
   const question = {
     section: "math",
