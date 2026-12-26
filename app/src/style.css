@@ -154,6 +154,7 @@ h2:focus {
 
 .login form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 28px;
 }
 
@@ -917,13 +918,29 @@ th {
 
 .who {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 14px;
-  margin-top: 24px;
+  gap: 14px;
   color: var(--muted);
   font-size: 15px;
+}
+
+.who span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.who button {
+  flex: none;
+  color: var(--ink);
+}
+
+.login .who {
+  margin-top: 24px;
+}
+
+.home .who {
+  margin-bottom: 14px;
 }
 
 /* --- students and statistics --- */

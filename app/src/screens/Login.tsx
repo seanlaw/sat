@@ -11,7 +11,7 @@ interface Props {
   timedOut: boolean;
   /** Who is signed in, if progress is kept online. */
   account: Account | null;
-  onSwitch: () => void;
+  onLogOut: () => void;
 }
 
 export function Bubbles() {
@@ -24,7 +24,19 @@ export function Bubbles() {
   );
 }
 
-export function Login({ onSubmit, timedOut, account, onSwitch }: Props) {
+/** Says who is signed in, so that nobody answers in someone else's name. */
+export function Who(props: { account: Account; onLogOut: () => void; disabled?: boolean }) {
+  return (
+    <div className="who">
+      <span>Signed in as {props.account.name}</span>
+      <button className="small" onClick={props.onLogOut} disabled={props.disabled}>
+        Log out
+      </button>
+    </div>
+  );
+}
+
+export function Login({ onSubmit, timedOut, account, onLogOut }: Props) {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,9 +65,9 @@ export function Login({ onSubmit, timedOut, account, onSwitch }: Props) {
         e instanceof WrongPassword
           ? "That password isn’t right. Try again."
           : e instanceof NotApproved
-            ? `${account?.email} isn’t on the list of students yet. Ask for it to be added, or switch accounts.`
+            ? `${account?.email} isn’t on the list of students yet. Ask for it to be added, or log out to use another account.`
             : e instanceof SignInError
-              ? "Your sign-in has ended. Tap Switch account and sign in again."
+              ? "Your sign-in has ended. Log out and sign in again."
               : "The questions couldn’t be loaded. Check your connection and try again.",
       );
       input.current?.focus();
@@ -101,12 +113,7 @@ export function Login({ onSubmit, timedOut, account, onSwitch }: Props) {
         </button>
       </form>
       {account && (
-        <p className="who">
-          Signed in as {account.name}
-          <button className="quiet" onClick={onSwitch} disabled={busy}>
-            Switch account
-          </button>
-        </p>
+        <Who account={account} onLogOut={onLogOut} disabled={busy} />
       )}
     </main>
   );

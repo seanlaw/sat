@@ -1,8 +1,10 @@
 import { useContext, useMemo } from "react";
+import type { Account } from "../account";
 import { VaultContext } from "../context";
 import { matching, type Filter, type Plan } from "../picker";
 import type { Progress } from "../progress";
 import { SECTIONS, type Difficulty, type Section } from "../questions";
+import { Who } from "./Login";
 
 export interface Choices extends Filter {
   /** 0 for no limit */
@@ -19,6 +21,9 @@ interface Props {
   onContinue: () => void;
   /** For the administrator only. */
   onStudents?: () => void;
+  /** Who is signed in, if progress is kept online. */
+  account: Account | null;
+  onLogOut: () => void;
   onLock: () => void;
 }
 
@@ -49,7 +54,7 @@ export function Segments<T extends string | number>(props: {
   );
 }
 
-export function Home({ progress, choices, onChoose, onStart, onContinue, onStudents, onLock }: Props) {
+export function Home({ progress, choices, onChoose, onStart, onContinue, onStudents, account, onLogOut, onLock }: Props) {
   const { questions } = useContext(VaultContext)!;
   const set = (change: Partial<Choices>) => onChoose({ ...choices, ...change });
 
@@ -84,6 +89,7 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onStude
         </button>
       </header>
       <main className="scroll home">
+        {account && <Who account={account} onLogOut={onLogOut} />}
         {quiz && (
           <button className="continue" onClick={onContinue}>
             <strong>Continue your quiz</strong>

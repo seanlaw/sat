@@ -69,7 +69,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
 
   if (ONLINE && !account) return <SignIn problem={signInProblem} />;
 
-  const switchAccount = () => {
+  const logOut = () => {
     signOut();
     setAccount(null);
     setTimedOut(false);
@@ -80,7 +80,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
       <Login
         timedOut={timedOut}
         account={ONLINE ? account : null}
-        onSwitch={switchAccount}
+        onLogOut={logOut}
         onSubmit={async (password) => {
           const vault = await openVault(password);
           let store = deviceStore(vault);
@@ -217,6 +217,11 @@ export function App({ signInProblem }: { signInProblem: string }) {
         onStart={startPlan}
         onContinue={() => setScreen("quiz")}
         onStudents={account?.admin ? () => setScreen("students") : undefined}
+        account={ONLINE ? account : null}
+        onLogOut={() => {
+          lock(false); // sends what is waiting; without a connection it stays here until the next sign-in
+          logOut();
+        }}
         onLock={() => lock(false)}
       />
     );
