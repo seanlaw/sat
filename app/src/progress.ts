@@ -33,6 +33,11 @@ export interface Progress {
   results: Record<string, boolean>;
   /** Every answer, oldest first, for looking back. Missing for questions answered before this was kept. */
   past?: Past[];
+  /**
+   * Questions saved for later, with the time in milliseconds. A negative time is when one was taken off the
+   * list, so that another device does not bring it back.
+   */
+  later?: Record<string, number>;
   /** The quiz to continue, if one is unfinished. */
   quiz: Quiz | null;
   /** When it was last changed, in milliseconds. */
@@ -57,12 +62,27 @@ export interface Attempt {
 export function merge(a: Progress, b: Progress): Progress {
   const [older, newer] = (a.saved ?? 0) <= (b.saved ?? 0) ? [a, b] : [b, a];
   const past = new Map([...(older.past ?? []), ...(newer.past ?? [])].map((p) => [`${p.id} ${p.at}`, p]));
+  const later = { ...older.later };
+  for (const [id, at] of Object.entries(newer.later ?? {}))
+    if (Math.abs(at) >= Math.abs(later[id] ?? 0)) later[id] = at;
   return {
     ...newer,
+    later,
     results: { ...older.results, ...newer.results },
     past: [...past.values()].sort((a, b) => a.at - b.at).slice(-MOST),
   };
 }
+
+/** Saves a question for later, or takes it off the list. */
+export function toggleLater(later: Progress["later"] = {}, id: string) {
+  return { ...later, [id]: later[id] > 0 ? -Date.now() : Date.now() };
+}
+
+/** The ones saved for later, the latest first. */
+export const savedForLater = ({ later = {} }: Progress) =>
+  Object.keys(later)
+    .filter((id) => later[id] > 0)
+    .sort((a, b) => later[b] - later[a]);
 
 const MOST = 5000; // answers to look back on, so that they always fit in the database
 

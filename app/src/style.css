@@ -322,6 +322,48 @@ a.secondary {
   gap: 18px;
 }
 
+.history .review li {
+  position: relative;
+}
+
+.history .review summary {
+  padding-right: 84px;
+}
+
+.history .review li > button {
+  position: absolute;
+  top: 9px;
+  right: 0;
+}
+
+.history .review li > button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.later {
+  margin-bottom: 18px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.later > summary {
+  padding: 14px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.later > p {
+  margin: 0;
+  padding-bottom: 14px;
+}
+
+.later .review {
+  margin: 0;
+}
+
 .history .segments {
   margin-bottom: 14px;
 }

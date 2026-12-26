@@ -1,6 +1,6 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { VaultContext } from "../context";
-import { historyOf, type Past, type Progress } from "../progress";
+import { historyOf, savedForLater, type Past, type Progress } from "../progress";
 import { SECTIONS, type Section } from "../questions";
 import { Segments } from "./Home";
 import { Review } from "./Results";
@@ -8,16 +8,41 @@ import { Review } from "./Results";
 const PAGE = 20;
 
 /** The user's own past questions with their answers. Statistics are for the administrator only. */
-export function History(props: { progress: Progress; section: Section; onBack: () => void }) {
+export function History(props: { progress: Progress; section: Section; onToggleLater: (id: string) => void; onBack: () => void }) {
   const { questions } = useContext(VaultContext)!;
   const [section, setSection] = useState(props.section);
   const [show, setShow] = useState<"" | "missed" | "correct">("");
   const [shown, setShown] = useState(PAGE);
-  const past = useMemo(
-    () => historyOf(props.progress).filter(({ id }) => questions.get(id)?.section === section),
-    [props.progress, questions, section],
+  const everything = useMemo(
+    () => historyOf(props.progress).filter(({ id }) => questions.has(id)),
+    [props.progress, questions],
   );
+  const past = everything.filter(({ id }) => questions.get(id)!.section === section);
+  const later = savedForLater(props.progress).flatMap((id) => everything.find((q) => q.id === id) ?? []);
   const chosen = past.filter(({ correct }) => !show || correct === (show === "correct"));
+
+  const row = ({ id, correct, answers }: (typeof everything)[number]): ReactNode => {
+    const question = questions.get(id)!;
+    const saved = (props.progress.later?.[id] ?? 0) > 0;
+    return (
+      <li key={id}>
+        <Review
+          question={question}
+          given={answers[0]?.given ?? ""}
+          correct={correct}
+          detail={describe(correct, answers)}
+        />
+        <button
+          className="small"
+          aria-pressed={saved}
+          aria-label={`Save for later: ${question.skill}`}
+          onClick={() => props.onToggleLater(id)}
+        >
+          {saved ? "Saved" : "Save"}
+        </button>
+      </li>
+    );
+  };
 
   return (
     <div className="screen">
@@ -28,6 +53,14 @@ export function History(props: { progress: Progress; section: Section; onBack: (
         </button>
       </header>
       <main className="scroll history">
+        <details className="later">
+          <summary>Saved for later ({later.length})</summary>
+          {later.length ? (
+            <ol className="review">{later.map(row)}</ol>
+          ) : (
+            <p className="muted">Tap Save next to a question below to keep it here.</p>
+          )}
+        </details>
         <Segments<Section>
           label="Section"
           options={Object.entries(SECTIONS) as [Section, string][]}
@@ -58,16 +91,7 @@ export function History(props: { progress: Progress; section: Section; onBack: (
               : "No questions answered in this section yet."}
         </p>
         <ol className="review">
-          {chosen.slice(0, shown).map(({ id, correct, answers }) => (
-            <li key={id}>
-              <Review
-                question={questions.get(id)!}
-                given={answers[0]?.given ?? ""}
-                correct={correct}
-                detail={describe(correct, answers)}
-              />
-            </li>
-          ))}
+          {chosen.slice(0, shown).map(row)}
         </ol>
         {chosen.length > shown && (
           <button className="quiet" onClick={() => setShown(shown + PAGE)}>

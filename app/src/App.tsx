@@ -7,7 +7,7 @@ import { WrongPassword } from "./crypto";
 import { ONLINE } from "./firebase";
 import { isCorrect } from "./grading";
 import { pickNext, type Plan } from "./picker";
-import { merge, remember, type Progress, type Quiz } from "./progress";
+import { merge, remember, toggleLater, type Progress, type Quiz } from "./progress";
 import { Claim } from "./screens/Claim";
 import { History } from "./screens/History";
 import { DEFAULTS, Home } from "./screens/Home";
@@ -219,7 +219,14 @@ export function App({ signInProblem }: { signInProblem: string }) {
       <Results quiz={finished} onRetry={(ids) => begin({ ids, given: [] })} onHome={() => setScreen("home")} />
     );
   else if (screen === "history")
-    content = <History progress={progress} section={choices.section} onBack={() => setScreen("home")} />;
+    content = (
+      <History
+        progress={progress}
+        section={choices.section}
+        onToggleLater={(id) => update({ ...progress, later: toggleLater(progress.later, id) })}
+        onBack={() => setScreen("home")}
+      />
+    );
   else if (screen === "students" && account?.admin)
     content = <Students account={account} flush={session.store.flush} onHome={() => setScreen("home")} />;
   else

@@ -4,7 +4,7 @@ import { decrypt, encrypt, importKey, saltOf, WrongPassword } from "./crypto";
 import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
 import { pickNext, type Filter } from "./picker";
-import { historyOf, merge, type Attempt } from "./progress";
+import { historyOf, merge, savedForLater, toggleLater, type Attempt, type Progress } from "./progress";
 import { clock, statsOf } from "./stats";
 import { Stopwatch } from "./stopwatch";
 import { triedAt } from "./tries";
@@ -308,4 +308,15 @@ test("past questions keep every answer, also from two devices", () => {
     ["b", false, [""]],
     ["old", true, []], // answered before answers were kept
   ]);
+});
+
+test("questions saved for later stay so, or not, on both devices", () => {
+  const phone: Progress = { results: {}, later: { a: 10, b: 20, c: 30 }, quiz: null, saved: 30 };
+  const laptop: Progress = { results: {}, later: { a: 10, b: -40, d: 5 }, quiz: null, saved: 40 };
+  for (const both of [merge(phone, laptop), merge(laptop, phone)]) expect(savedForLater(both)).toEqual(["c", "a", "d"]);
+  const again = merge({ ...phone, later: { b: 50 }, saved: 1 }, laptop); // the later change wins, not the later device
+  expect(savedForLater(again)).toEqual(["b", "a", "d"]);
+  const on = toggleLater(undefined, "x");
+  expect(on.x).toBeGreaterThan(0);
+  expect(toggleLater(on, "x").x).toBeLessThan(0);
 });
