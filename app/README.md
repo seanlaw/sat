@@ -15,7 +15,8 @@ decrypts everything in the browser, and has no server.
 - A right answer leads to a harder question and a wrong one to an easier one, within the chosen difficulty.
   About one right answer in seven brings back a question missed over a week ago instead (`src/picker.ts`). It goes by a difficulty score that `src/difficulty.py` estimates for every question.
 - The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
-- Progress, scratch notes and drawings are stored on the device, encrypted with the same key.
+- The highlighter for Reading & Writing saves only positions in the text (`src/Highlighter.tsx`).
+- Progress, highlights, scratch notes and drawings are stored on the device, encrypted with the same key.
 - "Past questions" shows users their own answers, which are part of their progress, and lets them save questions for later. Statistics stay with the
   administrator.
 - Students sign in with Google before the password, and progress is also kept in Cloud Firestore,

@@ -5,6 +5,7 @@ import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
 import { pickNext, type Filter } from "./picker";
 import { historyOf, merge, savedForLater, toggleLater, type Attempt, type Progress } from "./progress";
+import { addSpan, spanAt, wordsOf } from "./spans";
 import { clock, statsOf } from "./stats";
 import { Stopwatch } from "./stopwatch";
 import { triedAt } from "./tries";
@@ -319,4 +320,13 @@ test("questions saved for later stay so, or not, on both devices", () => {
   const on = toggleLater(undefined, "x");
   expect(on.x).toBeGreaterThan(0);
   expect(toggleLater(on, "x").x).toBeLessThan(0);
+});
+
+test("highlights join, and words end where a paragraph does", () => {
+  expect(addSpan([[10, 15], [30, 35]], [16, 20])).toEqual([[10, 20], [30, 35]]);
+  expect(addSpan([[10, 15], [30, 35]], [12, 40])).toEqual([[10, 40]]);
+  expect(addSpan([[10, 15]], [0, 4])).toEqual([[0, 4], [10, 15]]);
+  expect(spanAt([[10, 20]], [15, 17])).toEqual([10, 20]);
+  expect(spanAt([[10, 20]], [20, 25])).toBeUndefined();
+  expect(wordsOf("one two.Three  four", new Set([0, 8]))).toEqual([[0, 3], [4, 8], [8, 13], [15, 19]]);
 });

@@ -1132,3 +1132,61 @@ th {
   width: 100%;
   margin-top: 8px;
 }
+
+/* --- highlighter --- */
+
+.highlighter {
+  position: relative;
+}
+
+/* Lies over the text and only tints what is not ink. */
+.highlight {
+  position: absolute;
+  border-radius: 3px;
+  background: #ffe27a;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .highlight {
+    background: #6b5510;
+    mix-blend-mode: lighten;
+  }
+}
+
+.highlighter.on {
+  cursor: text;
+  /* Up and down scrolls, sideways highlights. No selection, whose menu would cover the text on a phone. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.marker[aria-pressed="true"] {
+  border-color: #c79a00;
+  background: #ffe27a;
+  color: #1b2330;
+}
+
+.marking {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.marking p {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.marking button {
+  flex: none;
+}

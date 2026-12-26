@@ -7,7 +7,9 @@ import { Markup } from "../Markup";
 import { ROOMY, useMedia } from "../media";
 import type { Quiz } from "../progress";
 import type { Question } from "../questions";
+import { Highlighter } from "../Highlighter";
 import { Scratch } from "../Scratch";
+import type { Span } from "../spans";
 import type { Stopwatch } from "../stopwatch";
 
 interface Props {
@@ -20,20 +22,24 @@ interface Props {
   onDraft: (draft: string) => void;
   onNote: (id: string, note: string) => void;
   onDrawing: (id: string, drawing: Stroke[]) => void;
+  onHighlight: (id: string, spans: Span[]) => void;
   onFinish: () => void;
   onExit: () => void;
 }
 
 /** One shared list, so that an empty drawing is not a new value each time. */
 const NOTHING: Stroke[] = [];
+const NO_SPANS: Span[] = [];
 
-export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, onDrawing, onFinish, onExit }: Props) {
+export function QuizScreen(props: Props) {
+  const { quiz, watch, onPause, onAnswer, onDraft, onNote, onDrawing, onHighlight, onFinish, onExit } = props;
   const { questions } = useContext(VaultContext)!;
   const last = quiz.ids.length - 1; // once a question is answered, the one after it is known
   const total = quiz.plan ? quiz.plan.total : quiz.ids.length;
   const [index, setIndex] = useState(Math.min(quiz.given.length, last));
   const draft = quiz.draft ?? "";
   const [scratching, setScratching] = useState(false);
+  const [marking, setMarking] = useState(false);
   const beside = useMedia(ROOMY);
   const [hint, setHint] = useState("");
   const scroll = useRef<HTMLElement>(null);
@@ -43,6 +49,8 @@ export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, on
   const question = questions.get(quiz.ids[index])!;
   const given: string | undefined = quiz.given[index];
   const checked = given !== undefined;
+  const spans = quiz.highlights?.[question.id] ?? NO_SPANS;
+  const canMark = question.section === "reading_writing";
 
   useEffect(() => {
     scroll.current?.scrollTo(0, 0);
@@ -105,6 +113,11 @@ export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, on
         <button className="small" onClick={onExit}>
           Exit
         </button>
+        {canMark && (
+          <button className="small marker" aria-pressed={marking} onClick={() => setMarking(!marking)}>
+            Highlight
+          </button>
+        )}
         {total ? (
           <>
             <progress max={total} value={quiz.given.length} aria-label="Questions answered" />
@@ -125,7 +138,26 @@ export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, on
         <p className="muted">
           {question.skill} · {question.difficulty}, level {question.score}
         </p>
-        <Markup text={question.text} section={question.section} />
+        {canMark && marking && (
+          <div className="marking">
+            <p>Drag across words to highlight them. Tap a highlight to remove it.</p>
+            <button className="quiet" disabled={!spans.length} onClick={() => onHighlight(question.id, [])}>
+              Clear all
+            </button>
+          </div>
+        )}
+        {canMark ? (
+          <Highlighter
+            key={question.id}
+            on={marking}
+            spans={spans}
+            onChange={(next) => onHighlight(question.id, next)}
+          >
+            <Markup text={question.text} section={question.section} />
+          </Highlighter>
+        ) : (
+          <Markup text={question.text} section={question.section} />
+        )}
         <Scratch
           position={index}
           questionId={question.id}

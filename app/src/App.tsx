@@ -176,7 +176,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
           watch.ms = 0;
           const results = { ...progress.results, [question.id]: correct };
           const past = remember(progress.past, { id: question.id, at, given });
-          const { plan, notes, drawings } = quiz;
+          const { plan, notes, drawings, highlights } = quiz;
           let { ids, revisits = [] } = quiz;
           if (plan && (!plan.total || ids.length < plan.total)) {
             const following = pickNext(vault.questions, plan, ids, { results, past, quiz }, revisits);
@@ -194,6 +194,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
               draft: "",
               notes: only(notes, question.id),
               drawings: only(drawings, question.id),
+              highlights: only(highlights, question.id),
             },
           });
         }}
@@ -201,6 +202,9 @@ export function App({ signInProblem }: { signInProblem: string }) {
         onNote={(id, note) => update({ ...progress, quiz: { ...quiz, notes: { ...quiz.notes, [id]: note } } })}
         onDrawing={(id, drawing) =>
           update({ ...progress, quiz: { ...quiz, drawings: { ...quiz.drawings, [id]: drawing } } })
+        }
+        onHighlight={(id, spans) =>
+          update({ ...progress, quiz: { ...quiz, highlights: { ...quiz.highlights, [id]: spans } } })
         }
         onFinish={() => {
           const ids = quiz.ids.slice(0, quiz.given.length); // an unlimited quiz ends at an unanswered question

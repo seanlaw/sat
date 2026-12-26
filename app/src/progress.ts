@@ -1,5 +1,6 @@
 import type { Plan } from "./picker";
 import type { Stroke } from "./Drawing";
+import type { Span } from "./spans";
 
 export interface Quiz {
   /** The questions so far. The last one is not answered yet, unless the quiz is over. */
@@ -17,6 +18,7 @@ export interface Quiz {
   /** Scratch notes by question. Those of earlier questions are dropped, as there is no way back to them. */
   notes?: Record<string, string>;
   drawings?: Record<string, Stroke[]>;
+  highlights?: Record<string, Span[]>;
 }
 
 /** An answer the user gave. */
