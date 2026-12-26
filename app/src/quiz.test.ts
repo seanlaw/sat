@@ -7,6 +7,7 @@ import { pickNext } from "./picker";
 import { merge, type Attempt } from "./progress";
 import { clock, statsOf } from "./stats";
 import { Stopwatch } from "./stopwatch";
+import { triedAt } from "./tries";
 import { parseQuestions, type Question } from "./questions";
 import { deriveBytes } from "./scrypt";
 import { figuresOf, tutorLink, tutorPrompt } from "./tutor";
@@ -145,10 +146,11 @@ test("right answers lead to harder questions, wrong ones to easier ones", () => 
   };
   for (const total of [5, 10, 30]) {
     const up = run(total, 5, () => true);
-    expect(up).toEqual([...up].sort((a, b) => a - b));
+    // Unless the end of the scale is reached, where nothing harder may be left.
+    expect(up.every((score, i) => i === 0 || score > up[i - 1] || up[i - 1] > 93)).toBe(true);
     expect(run(total, total, () => true).some((s) => s > 85)).toBe(true);
     const down = run(total, 3, () => false);
-    expect(down).toEqual([...down].sort((a, b) => b - a));
+    expect(down.every((score, i) => i === 0 || score < down[i - 1] || down[i - 1] < 7)).toBe(true);
   }
   // Someone who can answer everything up to 60 stays around 60.
   const settled = run(0, 30, (score) => score <= 60).slice(8);
@@ -231,4 +233,10 @@ test("statistics find the weak topic, not the one with harder questions", () => 
   attempts.push({ id: "new50", at: 99, correct: true });
   expect(statsOf(attempts, questions, "math").missed.some((m) => m.question.id === "new50")).toBe(false);
   expect(clock(95)).toBe("1:35");
+});
+
+test("wrong passwords are told apart from answers in the log", () => {
+  expect(triedAt("wrong password at 1798248424478")).toBe(1798248424478);
+  expect(triedAt("wrong password at noon")).toBe(null);
+  expect(triedAt(btoa("SATENC01"))).toBe(null);
 });

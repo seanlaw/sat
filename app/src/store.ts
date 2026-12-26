@@ -4,6 +4,7 @@ import type { Account } from "./account";
 import * as cloud from "./cloud";
 import { decrypt, encrypt } from "./crypto";
 import { merge, NO_PROGRESS, type Attempt, type Progress } from "./progress";
+import { triedAt } from "./tries";
 import type { Vault } from "./vault";
 
 /** Also the place of progress from before there were accounts. */
@@ -221,12 +222,22 @@ export async function students(account: Account): Promise<Student[]> {
     .sort((a, b) => (a.name ?? a.email).localeCompare(b.name ?? b.email));
 }
 
-export async function attemptsOf(vault: Vault, account: Account, uid: string): Promise<Attempt[]> {
-  const batches = await cloud.list(account, `students/${uid}/log`);
-  const all = await Promise.all(
-    batches.map((b) => unseal<Attempt[]>(vault, b.fields.answers).catch((): Attempt[] => [])), // another password
-  );
-  return all.flat().sort((a, b) => a.at - b.at);
+export interface Log {
+  attempts: Attempt[];
+  /** Times of wrong quiz passwords. */
+  tries: number[];
+}
+
+export async function logOf(vault: Vault, account: Account, uid: string): Promise<Log> {
+  const tries: number[] = [];
+  const batches: Promise<Attempt[]>[] = [];
+  for (const { fields } of await cloud.list(account, `students/${uid}/log`)) {
+    const at = triedAt(fields.answers);
+    if (at !== null) tries.push(at);
+    else batches.push(unseal<Attempt[]>(vault, fields.answers).catch(() => [])); // saved with another password
+  }
+  const attempts = (await Promise.all(batches)).flat();
+  return { attempts: attempts.sort((a, b) => a.at - b.at), tries: tries.sort((a, b) => a - b) };
 }
 
 export const approve = (account: Account, email: string) =>

@@ -22,6 +22,8 @@ decrypts everything in the browser, and has no server.
   students but read only by the administrator, who also approves students in the app. The addresses of
   accounts are only in the database, never in this repository. The values in `firebase.config.json` are
   public by design.
+- Wrong quiz passwords of approved accounts are counted for the administrator, with their times but never
+  with what was typed. They are entries in the same log (`src/tries.ts`).
 - Signing in uses plain redirects and requests (`src/account.ts`, `src/cloud.ts`), because the libraries for
   it would run scripts of other sites in the page that holds the password.
 

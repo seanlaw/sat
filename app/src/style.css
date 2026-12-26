@@ -1059,6 +1059,13 @@ th {
   grid-column: 1 / -1;
 }
 
+.tries {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.8;
+}
+
 .tallies {
   width: 100%;
   margin-top: 8px;

@@ -3,6 +3,7 @@ import { currentAccount, rememberAdmin, signOut, type Account } from "./account"
 import { AutoLock, IDLE_MINUTES } from "./AutoLock";
 import { NotApproved } from "./cloud";
 import { VaultContext } from "./context";
+import { WrongPassword } from "./crypto";
 import { ONLINE } from "./firebase";
 import { isCorrect } from "./grading";
 import { pickNext, type Plan } from "./picker";
@@ -16,6 +17,7 @@ import { SignIn } from "./screens/SignIn";
 import { Students } from "./screens/Students";
 import { Stopwatch } from "./stopwatch";
 import { deviceStore, isAdmin, onlineStore, settleClaim, unclaimed, type Store } from "./store";
+import { noteWrongPassword, sendTries } from "./tries";
 import { openVault, type Vault } from "./vault";
 
 type Screen = "home" | "quiz" | "results" | "students";
@@ -82,13 +84,17 @@ export function App({ signInProblem }: { signInProblem: string }) {
         account={ONLINE ? account : null}
         onLogOut={logOut}
         onSubmit={async (password) => {
-          const vault = await openVault(password);
+          const vault = await openVault(password).catch((error) => {
+            if (ONLINE && error instanceof WrongPassword) void noteWrongPassword(account!);
+            throw error;
+          });
           let store = deviceStore(vault);
           let claim: Progress | null = null;
           if (ONLINE) {
             const student = await checkAccess(account!);
             setAccount(student);
             store = onlineStore(vault, student);
+            void sendTries(student);
             claim = await unclaimed(vault, student);
           }
           const progress = await store.load();

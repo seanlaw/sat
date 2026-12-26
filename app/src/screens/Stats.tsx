@@ -10,7 +10,7 @@ const PAGE = 20;
 const percent = ({ correct, answers }: Tally) => `${Math.round((100 * correct) / answers)}%`;
 
 /** One student's statistics. */
-export function StatsScreen(props: { name: string; attempts: Attempt[]; onBack: () => void }) {
+export function StatsScreen(props: { name: string; attempts: Attempt[]; tries: number[]; onBack: () => void }) {
   const { questions } = useContext(VaultContext)!;
   const [section, setSection] = useState<Section>("math");
   const [shown, setShown] = useState(PAGE);
@@ -109,6 +109,20 @@ export function StatsScreen(props: { name: string; attempts: Attempt[]; onBack: 
             )}
           </>
         )}
+        <h2>Wrong quiz passwords ({props.tries.length})</h2>
+        {props.tries.length > 0 && (
+          <ul className="tries">
+            {props.tries
+              .slice(-PAGE)
+              .reverse()
+              .map((at, i) => (
+                <li key={i}>{new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</li>
+              ))}
+          </ul>
+        )}
+        <p className="muted">
+          {props.tries.length > PAGE && `The latest ${PAGE}. `}What was typed is not recorded.
+        </p>
       </main>
     </div>
   );

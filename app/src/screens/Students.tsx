@@ -3,12 +3,10 @@ import type { Account } from "../account";
 import { Conflict } from "../cloud";
 import { VaultContext } from "../context";
 import type { Attempt } from "../progress";
-import { approve, attemptsOf, disapprove, students, type Student } from "../store";
+import { approve, disapprove, logOf, students, type Log, type Student } from "../store";
 import { StatsScreen } from "./Stats";
 
-interface Row extends Student {
-  attempts: Attempt[];
-}
+interface Row extends Student, Log {}
 
 const PROBLEM = "That didn’t work. Check your connection and try again.";
 
@@ -27,7 +25,7 @@ export function Students(props: { account: Account; flush: () => Promise<void>; 
     const all = await students(account);
     setRows(
       await Promise.all(
-        all.map(async (s) => ({ ...s, attempts: s.uid ? await attemptsOf(vault, account, s.uid) : [] })),
+        all.map(async (s) => ({ ...s, ...(s.uid ? await logOf(vault, account, s.uid) : { attempts: [], tries: [] }) })),
       ),
     );
   }, [account, vault, flush]);
@@ -48,7 +46,7 @@ export function Students(props: { account: Account; flush: () => Promise<void>; 
     void attempt(async () => {});
   }, [load]);
 
-  if (open) return <StatsScreen name={open.name ?? open.email} attempts={open.attempts} onBack={() => setOpen(null)} />;
+  if (open) return <StatsScreen name={open.name ?? open.email} attempts={open.attempts} tries={open.tries} onBack={() => setOpen(null)} />;
 
   return (
     <div className="screen">
@@ -63,11 +61,12 @@ export function Students(props: { account: Account; flush: () => Promise<void>; 
         <ul className="students">
           {rows?.map((s) => (
             <li key={s.email}>
-              <button className="student" disabled={!s.attempts.length} onClick={() => setOpen(s)}>
+              <button className="student" disabled={!s.attempts.length && !s.tries.length} onClick={() => setOpen(s)}>
                 <strong>{s.name ?? s.email}</strong>
                 <small>
                   {s.name && s.name !== s.email && <>{s.email}<br /></>}
                   {!s.uid ? "Has not signed in yet" : s.attempts.length ? summary(s.attempts) : "No answers yet"}
+                  {s.tries.length > 0 && <><br />{`${s.tries.length} wrong password${s.tries.length === 1 ? "" : "s"}`}</>}
                 </small>
               </button>
               {s.admin ? (
