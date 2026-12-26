@@ -6,6 +6,8 @@ export interface Quiz {
   ids: string[];
   /** How to choose more questions. Without it, `ids` is the whole quiz. */
   plan?: Plan;
+  /** Places in `ids` of questions that came back because they were missed long ago. */
+  revisits?: number[];
   /** Answers checked so far, in order. "" means "I don't know". */
   given: string[];
   /** Time spent so far on the question at hand, in milliseconds. */

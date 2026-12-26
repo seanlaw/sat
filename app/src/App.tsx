@@ -121,7 +121,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
   };
   const startPlan = (plan: Plan) => {
     const first = pickNext(vault.questions, plan, [], progress);
-    if (first) begin({ ids: [first], given: [], plan });
+    if (first) begin({ ids: [first.id], given: [], plan });
   };
   const lock = (idle: boolean) => {
     if (screen === "quiz" && progress.quiz) {
@@ -175,18 +175,21 @@ export function App({ signInProblem }: { signInProblem: string }) {
           });
           watch.ms = 0;
           const results = { ...progress.results, [question.id]: correct };
+          const past = remember(progress.past, { id: question.id, at, given });
           const { plan, notes, drawings } = quiz;
-          let ids = quiz.ids;
+          let { ids, revisits = [] } = quiz;
           if (plan && (!plan.total || ids.length < plan.total)) {
-            const following = pickNext(vault.questions, plan, ids, { results, quiz });
-            if (following) ids = [...ids, following];
+            const following = pickNext(vault.questions, plan, ids, { results, past, quiz }, revisits);
+            if (following?.revisit) revisits = [...revisits, ids.length];
+            if (following) ids = [...ids, following.id];
           }
           update({
             results,
-            past: remember(progress.past, { id: question.id, at, given }),
+            past,
             quiz: {
               ...quiz,
               ids,
+              revisits,
               given: [...quiz.given, given],
               draft: "",
               notes: only(notes, question.id),

@@ -147,7 +147,7 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onHisto
         />
         <p className="muted stats">
           Adapts to you{choices.difficulty && ` within ${choices.difficulty}`}: a right answer brings a harder
-          question, a wrong one an easier one.
+          question, a wrong one an easier one. Now and then, one you missed over a week ago comes back.
         </p>
         <Segments
           label="Number of questions"

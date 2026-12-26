@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { decrypt, encrypt, importKey, saltOf, WrongPassword } from "./crypto";
 import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
-import { pickNext } from "./picker";
+import { pickNext, type Filter } from "./picker";
 import { historyOf, merge, type Attempt } from "./progress";
 import { clock, statsOf } from "./stats";
 import { Stopwatch } from "./stopwatch";
@@ -124,11 +124,11 @@ test("new questions come first, then missed ones, and none twice before all were
   const progress = { results: { q10: true, q11: false }, quiz: null };
   const plan = { filter: { ...all, difficulty: "Easy" as const }, total: 0 };
   const asked: string[] = [];
-  for (let i = 0; i < 6; i++) asked.push(pickNext(questions, plan, asked, progress)!);
+  for (let i = 0; i < 6; i++) asked.push(pickNext(questions, plan, asked, progress)!.id);
   expect(asked.slice(0, 3)).toEqual(["q12", "q11", "q10"]);
   expect(new Set(asked.slice(3)).size).toBe(3);
   const missed = { filter: { ...all, missedOnly: true }, total: 0 };
-  expect(pickNext(questions, missed, [], progress)).toBe("q11");
+  expect(pickNext(questions, missed, [], progress)?.id).toBe("q11");
   expect(pickNext(questions, missed, ["q11"], { results: { q11: true }, quiz: null })).toBeUndefined();
 });
 
@@ -138,7 +138,7 @@ test("right answers lead to harder questions, wrong ones to easier ones", () => 
     const asked: string[] = [];
     const results: Record<string, boolean> = {};
     for (let i = 0; i < count; i++) {
-      const id = pickNext(questions, { filter: all, total }, asked, { results, quiz: null })!;
+      const id = pickNext(questions, { filter: all, total }, asked, { results, quiz: null })!.id;
       asked.push(id);
       results[id] = ability(questions.get(id)!.score);
     }
@@ -167,7 +167,7 @@ test("a chosen difficulty adapts within its own scores", () => {
         const asked: string[] = [];
         const results: Record<string, boolean> = {};
         for (let i = 0; i < 5; i++) {
-          const id = pickNext(questions, { filter: { ...all, difficulty }, total }, asked, { results, quiz: null })!;
+          const id = pickNext(questions, { filter: { ...all, difficulty }, total }, asked, { results, quiz: null })!.id;
           asked.push(id);
           results[id] = right;
         }
@@ -180,6 +180,39 @@ test("a chosen difficulty adapts within its own scores", () => {
       }
     }
   }
+});
+
+test("a question missed over a week ago can come back after a right answer", () => {
+  const questions = bank(Array.from({ length: 99 }, (_, i) => i + 1));
+  const day = 24 * 60 * 60 * 1000;
+  const ago = (id: string, days: number) => ({ id, at: Date.now() - days * day, given: "" });
+  const past = [ago("q5", 9), ago("q6", 9), ago("q7", 8), ago("q8", 6), ago("q80", 20), ago("q6", 2), ago("q50", 0)];
+  const results = { q5: false, q6: false, q7: true, q8: false, q80: false, q50: true };
+  const progress = { results, past, quiz: null };
+  const plan = { filter: all, total: 0 };
+  const lucky = () => 0;
+  const pick = (asked: string[], p = progress, revisits: number[] = [], random = lucky, filter: Filter = all) =>
+    pickNext(questions, { ...plan, filter }, asked, p, revisits, random)!;
+  // Only q5 and q80 were last missed over a week ago: q6 and q8 are too recent, q7 was right.
+  const seen = new Set<string>();
+  for (let i = 0; i < 10; i++) {
+    let call = 0;
+    const next = pick(["q50"], progress, [], () => (call++ ? i / 10 : 0));
+    expect(next.revisit).toBe(true);
+    seen.add(next.id);
+  }
+  expect([...seen].sort()).toEqual(["q5", "q80"]);
+  expect(pick(["q50"], progress, [], lucky, { ...all, difficulty: "Hard" }).id).toBe("q80"); // stays in the choice
+  expect(pick(["q5", "q80", "q50"]).revisit).toBe(false); // not twice in a quiz
+  expect(pick(["q50"], progress, [], () => 0.15).revisit).toBe(false);
+  expect(pick([]).revisit).toBe(false); // only after an answer
+  expect(pick(["q50"], { ...progress, results: { ...results, q50: false } }).revisit).toBe(false); // a right one
+  // The quiz goes on from its level before the revisit, not from the score of the question that came back.
+  const after = (q5: boolean) =>
+    questions.get(pick(["q50", "q5"], { ...progress, results: { ...results, q5 } }, [1], () => 0.5).id)!.score;
+  expect(after(true)).toBeGreaterThan(50);
+  expect(after(false)).toBeLessThan(50);
+  expect(after(false)).toBeGreaterThan(35);
 });
 
 test("the message for Claude", () => {
