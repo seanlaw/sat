@@ -19,6 +19,7 @@ interface Props {
   onChoose: (choices: Choices) => void;
   onStart: (plan: Plan) => void;
   onContinue: () => void;
+  onHistory: () => void;
   /** For the administrator only. */
   onStudents?: () => void;
   /** Who is signed in, if progress is kept online. */
@@ -54,7 +55,7 @@ export function Segments<T extends string | number>(props: {
   );
 }
 
-export function Home({ progress, choices, onChoose, onStart, onContinue, onStudents, account, onLogOut, onLock }: Props) {
+export function Home({ progress, choices, onChoose, onStart, onContinue, onHistory, onStudents, account, onLogOut, onLock }: Props) {
   const { questions } = useContext(VaultContext)!;
   const set = (change: Partial<Choices>) => onChoose({ ...choices, ...change });
 
@@ -105,11 +106,18 @@ export function Home({ progress, choices, onChoose, onStart, onContinue, onStude
           value={choices.section}
           onChange={(section) => set({ section, topic: "" })}
         />
-        <p className="muted stats">
-          {answered
-            ? `${answered} of ${total} questions answered`
-            : `${total} questions, none answered yet`}
-        </p>
+        <div className="answered">
+          <p className="muted stats">
+            {answered
+              ? `${answered} of ${total} questions answered`
+              : `${total} questions, none answered yet`}
+          </p>
+          {Object.keys(progress.results).length > 0 && (
+            <button className="small" onClick={onHistory}>
+              Past questions
+            </button>
+          )}
+        </div>
         <div className="field">
           <label htmlFor="topic">Topic</label>
           <select id="topic" value={choices.topic} onChange={(e) => set({ topic: e.target.value })}>

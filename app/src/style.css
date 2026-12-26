@@ -322,12 +322,32 @@ a.secondary {
   gap: 18px;
 }
 
+.history .segments {
+  margin-bottom: 14px;
+}
+
 .home > * {
   flex: none;
 }
 
 .stats {
   margin-top: -8px;
+}
+
+.answered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: -8px;
+}
+
+.answered .stats {
+  margin: 0;
+}
+
+.answered button {
+  flex: none;
 }
 
 .continue {

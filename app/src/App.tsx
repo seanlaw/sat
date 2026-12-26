@@ -7,8 +7,9 @@ import { WrongPassword } from "./crypto";
 import { ONLINE } from "./firebase";
 import { isCorrect } from "./grading";
 import { pickNext, type Plan } from "./picker";
-import { merge, type Progress, type Quiz } from "./progress";
+import { merge, remember, type Progress, type Quiz } from "./progress";
 import { Claim } from "./screens/Claim";
+import { History } from "./screens/History";
 import { DEFAULTS, Home } from "./screens/Home";
 import { Login } from "./screens/Login";
 import { QuizScreen } from "./screens/QuizScreen";
@@ -20,7 +21,7 @@ import { deviceStore, isAdmin, onlineStore, settleClaim, unclaimed, type Store }
 import { noteWrongPassword, sendTries } from "./tries";
 import { openVault, type Vault } from "./vault";
 
-type Screen = "home" | "quiz" | "results" | "students";
+type Screen = "home" | "quiz" | "results" | "history" | "students";
 
 /** Everything readable is held only here, in memory: reloading or closing the page locks it again. */
 interface Session {
@@ -164,9 +165,10 @@ export function App({ signInProblem }: { signInProblem: string }) {
           watch.tick();
           const question = vault.questions.get(quiz.ids[quiz.given.length])!;
           const correct = isCorrect(question, given);
+          const at = Date.now();
           session.store.record({
             id: question.id,
-            at: Date.now(),
+            at,
             correct,
             given,
             seconds: Math.round(watch.ms / 1000),
@@ -181,6 +183,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
           }
           update({
             results,
+            past: remember(progress.past, { id: question.id, at, given }),
             quiz: {
               ...quiz,
               ids,
@@ -212,6 +215,8 @@ export function App({ signInProblem }: { signInProblem: string }) {
     content = (
       <Results quiz={finished} onRetry={(ids) => begin({ ids, given: [] })} onHome={() => setScreen("home")} />
     );
+  else if (screen === "history")
+    content = <History progress={progress} section={choices.section} onBack={() => setScreen("home")} />;
   else if (screen === "students" && account?.admin)
     content = <Students account={account} flush={session.store.flush} onHome={() => setScreen("home")} />;
   else
@@ -222,6 +227,7 @@ export function App({ signInProblem }: { signInProblem: string }) {
         onChoose={setChoices}
         onStart={startPlan}
         onContinue={() => setScreen("quiz")}
+        onHistory={() => setScreen("history")}
         onStudents={account?.admin ? () => setScreen("students") : undefined}
         account={ONLINE ? account : null}
         onLogOut={() => {

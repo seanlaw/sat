@@ -17,10 +17,20 @@ export interface Quiz {
   drawings?: Record<string, Stroke[]>;
 }
 
+/** An answer the user gave. */
+export interface Past {
+  id: string;
+  at: number;
+  /** "" means "I don't know". */
+  given: string;
+}
+
 /** What the app needs to go on: a student's own device reads it back. */
 export interface Progress {
   /** Whether the latest answer to each question was correct. */
   results: Record<string, boolean>;
+  /** Every answer, oldest first, for looking back. Missing for questions answered before this was kept. */
+  past?: Past[];
   /** The quiz to continue, if one is unfinished. */
   quiz: Quiz | null;
   /** When it was last changed, in milliseconds. */
@@ -44,5 +54,22 @@ export interface Attempt {
 /** Joins what two devices saved: the results of both, and the quiz of the one used last. */
 export function merge(a: Progress, b: Progress): Progress {
   const [older, newer] = (a.saved ?? 0) <= (b.saved ?? 0) ? [a, b] : [b, a];
-  return { ...newer, results: { ...older.results, ...newer.results } };
+  const past = new Map([...(older.past ?? []), ...(newer.past ?? [])].map((p) => [`${p.id} ${p.at}`, p]));
+  return {
+    ...newer,
+    results: { ...older.results, ...newer.results },
+    past: [...past.values()].sort((a, b) => a.at - b.at).slice(-MOST),
+  };
+}
+
+const MOST = 5000; // answers to look back on, so that they always fit in the database
+
+export const remember = (past: Past[] | undefined, answer: Past) => [...(past ?? []), answer].slice(-MOST);
+
+/** Each answered question once, the latest first, with all answers to it, also the latest first. */
+export function historyOf({ results, past = [] }: Progress) {
+  const byQuestion = new Map<string, Past[]>();
+  for (const answer of past.toReversed()) byQuestion.set(answer.id, [...(byQuestion.get(answer.id) ?? []), answer]);
+  for (const id of Object.keys(results)) if (!byQuestion.has(id)) byQuestion.set(id, []);
+  return [...byQuestion].map(([id, answers]) => ({ id, correct: results[id], answers }));
 }

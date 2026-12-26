@@ -57,7 +57,7 @@ export function Results({ quiz, onRetry, onHome }: Props) {
 }
 
 export function Review(props: {
-  number: number;
+  number?: number;
   question: Question;
   given: string;
   correct: boolean;
@@ -71,7 +71,8 @@ export function Review(props: {
       <summary>
         <span className={correct ? "mark right" : "mark wrong"}>{correct ? "✓" : "✗"}</span>
         <span>
-          {number}. {question.skill}
+          {number && `${number}. `}
+          {question.skill}
           <small>
             {question.difficulty}, level {question.score},{" "}
             {props.detail ?? (correct ? "correct" : given ? "missed" : "not answered")}

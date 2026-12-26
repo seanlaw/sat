@@ -127,6 +127,7 @@ export function QuizScreen({ quiz, watch, onPause, onAnswer, onDraft, onNote, on
         </p>
         <Markup text={question.text} section={question.section} />
         <Scratch
+          position={index}
           questionId={question.id}
           note={quiz.notes?.[question.id] ?? ""}
           onNote={(note) => onNote(question.id, note)}

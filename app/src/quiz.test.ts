@@ -4,7 +4,7 @@ import { decrypt, encrypt, importKey, saltOf, WrongPassword } from "./crypto";
 import { isCorrect } from "./grading";
 import { parseBlocks, parseInline } from "./parse";
 import { pickNext } from "./picker";
-import { merge, type Attempt } from "./progress";
+import { historyOf, merge, type Attempt } from "./progress";
 import { clock, statsOf } from "./stats";
 import { Stopwatch } from "./stopwatch";
 import { triedAt } from "./tries";
@@ -189,8 +189,8 @@ test("two devices' progress is joined", () => {
   const older = { results: { a: false, b: true }, quiz, saved: 1 };
   const newer = { results: { a: true, c: true }, quiz: null, saved: 2 };
   const both = { results: { a: true, b: true, c: true }, quiz: null, saved: 2 };
-  expect(merge(older, newer)).toEqual(both);
-  expect(merge(newer, older)).toEqual(both);
+  expect(merge(older, newer)).toMatchObject(both);
+  expect(merge(newer, older)).toMatchObject(both);
   expect(merge({ results: { a: false }, quiz }, newer).results).toEqual({ a: true, c: true }); // from before `saved`
 });
 
@@ -239,4 +239,16 @@ test("wrong passwords are told apart from answers in the log", () => {
   expect(triedAt("wrong password at 1798248424478")).toBe(1798248424478);
   expect(triedAt("wrong password at noon")).toBe(null);
   expect(triedAt(btoa("SATENC01"))).toBe(null);
+});
+
+test("past questions keep every answer, also from two devices", () => {
+  const first = { id: "a", at: 1, given: "B" };
+  const phone = { results: { a: false, old: true }, past: [first, { id: "b", at: 3, given: "" }], quiz: null, saved: 3 };
+  const laptop = { results: { a: true }, past: [first, { id: "a", at: 5, given: "C" }], quiz: null, saved: 5 };
+  const seen = historyOf(merge({ ...phone, results: { ...phone.results, b: false } }, laptop));
+  expect(seen.map((q) => [q.id, q.correct, q.answers.map((p) => p.given)])).toEqual([
+    ["a", true, ["C", "B"]],
+    ["b", false, [""]],
+    ["old", true, []], // answered before answers were kept
+  ]);
 });

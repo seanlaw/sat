@@ -16,6 +16,8 @@ decrypts everything in the browser, and has no server.
   (`src/picker.ts`). It goes by a difficulty score that `src/difficulty.py` estimates for every question.
 - The calculator is Desmos in a frame. It loads from desmos.com when first opened and cannot see the question.
 - Progress, scratch notes and drawings are stored on the device, encrypted with the same key.
+- "Past questions" shows users their own answers, which are part of their progress. Statistics stay with the
+  administrator.
 - Students sign in with Google before the password, and progress is also kept in Cloud Firestore,
   encrypted with the same key. Without values in `firebase.config.json` the app has no accounts.
 - `firestore.rules` says who may do what. Only approved accounts get in. Answers and times can be written by
